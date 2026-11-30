@@ -33,11 +33,24 @@
 .welcome-button:hover { background: #103c32; }
 .welcome-text-link { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; min-height: 44px; padding-block: 10px; font-size: 15px; font-weight: 720; text-decoration: none; }
 
-.welcome-cities { margin: 0; overflow: hidden; border-radius: 18px; background: #12392f; color: #f4fbf1; }
-.welcome-cities img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; object-position: center 22%; }
-.welcome-cities figcaption { display: grid; grid-template-columns: repeat(3, 1fr); }
-.welcome-cities figcaption span { padding: 11px 5px; font-size: .82rem; font-weight: 720; text-align: center; }
-.welcome-cities figcaption span + span { border-left: 1px solid #54766a; }
+.welcome-routes { position: relative; margin: 0; overflow: hidden; border-radius: 18px; background: #102a24; color: #f4fbf1; }
+.welcome-routes img { display: block; width: 100%; height: auto; }
+.route-label { position: absolute; left: 79%; display: flex; align-items: center; gap: 7px; padding: 5px 9px; transform: translate(-50%, -50%); border: 1px solid #ffffff36; border-radius: 7px; background: #102d26; font-size: clamp(.69rem, 1.24vw, .875rem); font-weight: 720; line-height: 1.2; white-space: nowrap; }
+.route-group { left: 22%; top: 28%; color: #d7eee3; }
+.route-hk { top: 12.6%; color: #d9ffec; }
+.route-cn { top: 34.8%; left: 80.5%; color: #bdfcf0; }
+.route-fi { top: 57%; color: #ffe4ae; }
+.route-icon { position: relative; flex: 0 0 15px; width: 15px; height: 15px; }
+.route-flower i { position: absolute; top: 1px; left: 6px; width: 4px; height: 6px; transform-origin: 1.5px 6.5px; border-radius: 85% 50% 64% 28%; background: currentColor; }
+.route-flower i:nth-child(2) { transform: rotate(72deg); }
+.route-flower i:nth-child(3) { transform: rotate(144deg); }
+.route-flower i:nth-child(4) { transform: rotate(216deg); }
+.route-flower i:nth-child(5) { transform: rotate(288deg); }
+.route-stars::before, .route-stars::after { position: absolute; background: currentColor; content: ""; }
+.route-stars::before { top: 2px; left: 0; width: 10px; height: 10px; clip-path: polygon(50% 0, 62% 35%, 100% 38%, 71% 62%, 79% 100%, 50% 78%, 21% 100%, 29% 62%, 0 38%, 38% 35%); }
+.route-stars::after { top: 2px; right: 2px; width: 2px; height: 2px; border-radius: 50%; box-shadow: 2px 3px currentColor, 2px 6px currentColor, 0 9px currentColor; }
+.route-cross { border: 1px solid currentColor; border-radius: 2px; background: linear-gradient(90deg, transparent 4px, currentColor 4px 6px, transparent 6px), linear-gradient(transparent 5px, currentColor 5px 7px, transparent 7px); height: 12px; }
+
 
 .welcome-markets { padding: 31px 0 clamp(40px, 5vw, 66px); border-top: 1px solid var(--welcome-border); }
 .welcome-markets h2, .workflow-intro h2 { margin: 0; font-size: clamp(1.9rem, 3.5vw, 3.25rem); line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; }
@@ -61,6 +74,7 @@
 .workflow-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; margin: 0; padding: 0; list-style: none; }
 .workflow-card { position: relative; min-width: 0; padding: clamp(17px, 2.2vw, 27px); border: 1px solid var(--welcome-border); border-radius: 12px; background: #e9f1e7; }
 .workflow-card + .workflow-card::before { position: absolute; top: 31px; left: -21px; width: 12px; height: 12px; border-top: 2px solid #588276; border-right: 2px solid #588276; transform: rotate(45deg); content: ""; }
+.workflow-image { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; margin-top: 13px; border-radius: 8px; background: #102a24; }
 .workflow-card ul { margin: 12px 0 0; padding: 0; list-style: none; }
 .workflow-card ul li { padding-top: 9px; border-top: 1px solid #c5d7ca; }
 .workflow-card ul li + li { margin-top: 12px; }
@@ -105,4 +119,6 @@
 @media (max-width: 380px) {
   .welcome-nav { gap: 9px; }
   .welcome-brand { gap: 6px; font-size: .95rem; }
+  .route-cn { left: 77%; }
+  .route-label { padding-inline: 7px; gap: 5px; }
 }

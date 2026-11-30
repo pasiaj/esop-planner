@@ -6,5 +6,5 @@ dest="${1:?usage: tools/publish.sh /path/to/xpost}/nginx/www/pasiaj.com/esop-pla
 here="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$dest"
 rm -f "$dest"/*.html "$dest"/*.js "$dest"/*.css
-cp "$here"/*.html "$here"/*.js "$here"/*.css "$here"/start-cities.jpg "$dest"/
+cp "$here"/*.html "$here"/*.js "$here"/*.css "$here"/start-*.jpg "$dest"/
 echo "copied to $dest ($(git -C "$here" rev-parse --short HEAD))"
