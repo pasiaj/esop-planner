@@ -1,7 +1,7 @@
 "use strict";
 /* Shared helpers for the explainer, outcome and scenario pages. Loaded after engine.js. */
 
-const PAGES = [["index.html", "Builder"], ["explainer.html", "Explainer"], ["outcome.html", "How it applies to me"], ["scenarios.html", "Scenarios"], ["operations.html", "Running the plan"], ["terms.html", "Terms table"], ["contract.html", "Contract"]];
+const PAGES = [["start.html", "Start here"], ["index.html", "Builder"], ["explainer.html", "Explainer"], ["outcome.html", "How it applies to me"], ["scenarios.html", "Scenarios"], ["operations.html", "Running the plan"], ["terms.html", "Terms table"], ["contract.html", "Contract"]];
 const pageHref = file => file + (location.hash || "");
 function siteHeader(active, sub) {
   return `<header class="site"><div class="site-in">
