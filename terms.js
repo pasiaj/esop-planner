@@ -17,7 +17,7 @@ function persist() {
   const keep = { det: getParam("det", ""), rec: getParam("rec", ""), sc: getParam("sc", "") };
   writeHash();
   for (const k in keep) if (keep[k]) setParam(k, keep[k]);
-  document.querySelectorAll("a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
+  syncPageLinks();
 }
 function applyChoice(changes) {
   const full = withDefaults(state.choice);
