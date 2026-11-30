@@ -1,18 +1,97 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ESOP tool: start here</title>
-<link rel="stylesheet" href="site.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Design an employee equity plan, see how it plays out, and prepare a draft for review.">
+  <title>ESOP Planner | Start here</title>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="start.css">
+  <script src="start.js" defer></script>
 </head>
-<body>
-<div id="head"></div>
-<div class="wrap start">
-  <div id="main"></div>
-</div>
-<script src="engine.js"></script>
-<script src="site.js"></script>
-<script src="start.js"></script>
+<body class="welcome">
+  <header class="welcome-header">
+    <div class="welcome-wrap welcome-header-inner">
+      <a class="welcome-brand" href="start.html" data-plan-link aria-current="page">
+        <span class="welcome-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        ESOP Planner
+      </a>
+      <nav class="welcome-nav" aria-label="Start here">
+        <a href="#workflow" data-workflow-link>How it works</a>
+        <a href="terms.html" data-plan-link>Terms table</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="welcome-wrap">
+    <section class="welcome-hero" aria-labelledby="welcome-title">
+      <div class="welcome-intro">
+        <p class="welcome-label">Employee equity planning</p>
+        <h1 id="welcome-title">Build an equity plan you can explain.</h1>
+        <p class="welcome-lead">Decide what employees get, when they earn it, and what happens if they leave or the company is sold. Then turn your choices into a draft plan.</p>
+        <div class="welcome-actions">
+          <a class="welcome-button" href="index.html" data-plan-link><span data-builder-label>Start with the Builder</span> <span aria-hidden="true">→</span></a>
+          <a class="welcome-text-link" href="outcome.html#instrument=options&amp;price=fmv&amp;vlen=y4&amp;cliff=cliff&amp;vfreq=quarterly&amp;keep=keep&amp;v=hk&amp;u=1000&amp;job=resign&amp;lm=24&amp;xm=60">Try an employee example <span aria-hidden="true">↗</span></a>
+        </div>
+        <p class="welcome-scope">For Hong Kong parent companies with teams in Hong Kong, Finland or mainland China.</p>
+      </div>
+
+      <figure class="welcome-example" aria-labelledby="example-title">
+        <figcaption class="welcome-label">Example · An employee leaves</figcaption>
+        <h2 id="example-title">What happens after two years?</h2>
+        <p class="example-context">An employee gets 1,000 options over four years. When they resign, they keep the options they’ve earned so far.</p>
+        <div class="example-bar" aria-hidden="true"><span></span><span></span></div>
+        <dl class="example-result">
+          <div><dt>Options they keep</dt><dd>500</dd></div>
+          <div><dt>Options they lose</dt><dd>500</dd></div>
+        </dl>
+        <p class="example-note">Change the vesting schedule in Builder and you change both the employee’s outcome and the wording in the draft.</p>
+      </figure>
+    </section>
+
+    <section class="welcome-workflow" id="workflow" aria-labelledby="workflow-title">
+      <div class="workflow-intro">
+        <h2 id="workflow-title" tabindex="-1">One plan, from first choice to first grant.</h2>
+        <p>Make or change decisions in Builder or the Terms table. The other pages use those choices to explain the plan, show how it could play out, or help you prepare to run it.</p>
+      </div>
+      <div class="workflow-grid">
+        <article class="workflow-card">
+          <h3>Design the plan</h3>
+          <ul>
+            <li><a href="index.html" data-plan-link>Builder <span aria-hidden="true">→</span></a><p>Work through one decision at a time, starting with what employees receive.</p></li>
+            <li><a href="terms.html" data-plan-link>Terms table <span aria-hidden="true">→</span></a><p>See every decision in one place. Compare choices, edit a term, or try a preset.</p></li>
+          </ul>
+        </article>
+        <article class="workflow-card">
+          <h3>Understand what you’re offering</h3>
+          <ul>
+            <li><a href="explainer.html" data-plan-link>Explainer <span aria-hidden="true">→</span></a><p>Read the plan in plain English and see why each clause is there.</p></li>
+            <li><a href="outcome.html" data-plan-link>How it applies to me <span aria-hidden="true">→</span></a><p>Try one employee’s numbers. See what they earn over time and an illustrative payout.</p></li>
+          </ul>
+        </article>
+        <article class="workflow-card">
+          <h3>Check what could happen</h3>
+          <ul>
+            <li><a href="scenarios.html" data-plan-link>Scenarios <span aria-hidden="true">→</span></a><p>Walk through a resignation, a move abroad, or a sale from either side. Use what you learn to revisit a choice.</p></li>
+          </ul>
+        </article>
+        <article class="workflow-card">
+          <h3>Get ready to put it in place</h3>
+          <ul>
+            <li><a href="contract.html" data-plan-link>Contract <span aria-hidden="true">→</span></a><p>Download the draft plan rules and the Grant Notice template you’ll fill in for each employee.</p></li>
+            <li><a href="operations.html" data-plan-link>Running the plan <span aria-hidden="true">→</span></a><p>See what needs doing, who owns it and when, from approvals before the first grant to payroll at payout.</p></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <footer class="welcome-footer">
+      <div>
+        <h2>Bring a draft to your advisers.</h2>
+        <p>The previews use standard terms where a choice is still open. Review those terms and have local advisers check the plan before you issue awards.</p>
+      </div>
+      <p>To pick up later, bookmark the plan link. The link carries your answers, so share it only with people who should see them.</p>
+    </footer>
+  </main>
 </body>
 </html>

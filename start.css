@@ -1,0 +1,84 @@
+.welcome {
+  --welcome-bg: #f7f7f2;
+  --welcome-ink: #172625;
+  --welcome-muted: #475854;
+  --welcome-border: #d7dfd8;
+  --welcome-green: #174e42;
+  --welcome-mint: #c9efbc;
+  background: var(--welcome-bg);
+  color: var(--welcome-ink);
+  line-height: 1.5;
+}
+.welcome-wrap { width: min(1192px, calc(100% - 112px)); margin-inline: auto; }
+.welcome-header { border-bottom: 1px solid var(--welcome-border); }
+.welcome-header-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 72px; }
+.welcome a { color: var(--welcome-green); }
+.welcome a:focus-visible { outline: 3px solid #347568; outline-offset: 4px; border-radius: 4px; }
+.welcome-brand { display: inline-flex; align-items: center; gap: 11px; font-size: 17px; font-weight: 760; letter-spacing: -.025em; text-decoration: none; }
+.welcome-mark { display: flex; align-items: flex-end; justify-content: center; gap: 3px; width: 30px; height: 30px; padding: 7px; border-radius: 8px; background: var(--welcome-green); }
+.welcome-mark i { width: 4px; height: 45%; border-radius: 1px; background: var(--welcome-mint); }
+.welcome-mark i:nth-child(2) { height: 72%; }
+.welcome-mark i:nth-child(3) { height: 100%; }
+.welcome-nav { display: flex; gap: 24px; font-size: 14px; font-weight: 650; }
+.welcome-nav a { text-decoration: none; }
+.welcome-nav a:hover, .welcome-text-link:hover, .workflow-card a:hover { text-decoration: underline; text-underline-offset: .22em; }
+
+.welcome-hero { display: grid; grid-template-columns: minmax(0, 1.19fr) minmax(0, 1fr); align-items: center; gap: clamp(32px, 6vw, 88px); padding: clamp(48px, 5.25vw, 80px) 0 clamp(40px, 4.2vw, 66px); }
+.welcome-label { margin: 0 0 16px; font-size: .75rem; font-weight: 760; text-transform: uppercase; letter-spacing: .13em; color: var(--welcome-green); }
+.welcome-intro h1 { margin: 0; max-width: 12ch; font-size: clamp(3rem, 5.2vw, 5.25rem); line-height: .99; letter-spacing: -.064em; font-weight: 740; text-wrap: balance; }
+.welcome-lead { max-width: 42ch; margin: 24px 0 0; color: var(--welcome-muted); font-size: clamp(1.05rem, 1.6vw, 1.25rem); line-height: 1.55; }
+.welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 30px; }
+.welcome-button { display: inline-flex; align-items: center; gap: 14px; min-height: 48px; padding: 10px 17px; border-radius: 8px; background: var(--welcome-green); font-size: 15px; font-weight: 740; text-decoration: none; }
+.welcome a.welcome-button { color: #fff; }
+.welcome-button:hover { background: #103c32; }
+.welcome-text-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 15px; font-weight: 720; text-decoration: none; }
+.welcome-scope { margin: 22px 0 0; font-size: .875rem; color: var(--welcome-muted); }
+
+.welcome-example { margin: 0; padding: clamp(24px, 3.2vw, 42px); border-radius: 24px; background: #16352f; color: #f4fbf1; }
+.welcome-example .welcome-label { color: var(--welcome-mint); }
+.welcome-example h2 { margin: 0; max-width: 17ch; font-size: clamp(1.65rem, 2.8vw, 2.5rem); line-height: 1.09; letter-spacing: -.044em; text-wrap: balance; }
+.example-context { margin: 15px 0 25px; color: #deebe2; font-size: .925rem; }
+.example-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; height: 12px; }
+.example-bar span:first-child { border-radius: 5px 0 0 5px; background: var(--welcome-mint); }
+.example-bar span:last-child { border-radius: 0 5px 5px 0; background: #6a857a; }
+.example-result { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 13px 0 23px; }
+.example-result div { display: flex; flex-direction: column-reverse; gap: 2px; }
+.example-result dd { margin: 0; font-size: clamp(1.75rem, 3.2vw, 2.75rem); line-height: 1.1; font-weight: 740; letter-spacing: -.045em; }
+.example-result dt { font-size: .83rem; color: #deebe2; }
+.example-note { margin: 0; padding-top: 17px; border-top: 1px solid #56746a; font-size: .875rem; color: #deebe2; }
+
+.welcome-workflow { padding: clamp(30px, 5vw, 68px) 0; border-top: 1px solid var(--welcome-border); scroll-margin-top: 20px; }
+.workflow-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .87fr); gap: 20px 50px; align-items: end; margin-bottom: 30px; }
+.workflow-intro h2 { margin: 0; max-width: 17ch; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.04; letter-spacing: -.05em; text-wrap: balance; }
+.workflow-intro p { margin: 0; max-width: 52ch; color: var(--welcome-muted); }
+.workflow-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.workflow-card { min-width: 0; padding: clamp(19px, 2.5vw, 30px); border: 1px solid var(--welcome-border); border-radius: 16px; background: #fff; }
+.workflow-card h3 { margin: 0 0 12px; font-size: clamp(1.15rem, 2.2vw, 1.5rem); letter-spacing: -.025em; }
+.workflow-card ul { margin: 0; padding: 0; list-style: none; }
+.workflow-card li { padding: 10px 0 0; border-top: 1px solid var(--welcome-border); }
+.workflow-card li + li { margin-top: 14px; }
+.workflow-card a { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; font-weight: 740; text-decoration: none; }
+.workflow-card p { margin: 2px 0 0; color: var(--welcome-muted); font-size: .925rem; }
+.welcome-footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .87fr); gap: 14px 50px; align-items: end; border-top: 1px solid var(--welcome-border); padding: 28px 0 48px; }
+.welcome-footer h2 { margin: 0 0 5px; font-size: 1.15rem; }
+.welcome-footer p { max-width: 59ch; margin: 0; color: var(--welcome-muted); font-size: .9rem; }
+
+@media (max-width: 900px) {
+  .welcome-wrap { width: calc(100% - 64px); }
+  .welcome-hero { gap: 26px; }
+}
+@media (max-width: 720px) {
+  .welcome-wrap { width: calc(100% - 36px); }
+  .welcome-header-inner { min-height: 62px; }
+  .welcome-nav { gap: 12px; font-size: .82rem; }
+  .welcome-hero, .workflow-intro, .workflow-grid, .welcome-footer { grid-template-columns: 1fr; }
+  .welcome-hero { gap: 30px; padding: 48px 0 36px; }
+  .welcome-intro h1 { font-size: clamp(2.65rem, 9.5vw, 4rem); }
+  .welcome-actions { margin-top: 22px; }
+  .welcome-scope { margin-top: 14px; }
+  .workflow-intro { margin-bottom: 20px; }
+}
+@media (max-width: 380px) {
+  .welcome-nav { gap: 9px; }
+  .welcome-brand { gap: 6px; font-size: .95rem; }
+}
