@@ -127,11 +127,7 @@ function render() {
       </div>
       <div class="card"><h3 style="margin:0 0 10px;font-size:1rem">Quick glossary</h3><div class="gloss">${glossary(ch).map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")}</div></div>
     </section>
-    ${sourceBanner(given, total)}
-    <section><h2 style="margin:0 0 4px">Which route are you on?</h2><p class="muted" style="margin:0">The same economic story, but not always the same legal tool in every country.</p>
-      <div class="route-grid">
-        ${[["hk", "Hong Kong", "General terms", ""], ["fi", "Finland", countryOn.fi ? "General terms plus Finland schedule" : "General terms", ""], ["cn", "China", countryOn.cn ? "General terms plus China schedule" : "General terms", ""]].map(([m, n, t]) => `<div class="route"><b>${n}: ${esc(ch.instrument === "options" && m === "cn" && !(countryOn.cn && ch.cnUnits === "yes") ? "options (not workable in China)" : ch.instrument === "units" || (m === "cn" && countryOn.cn && ch.cnUnits === "yes") ? "cash-settled units" : labelOf(ch, "instrument").toLowerCase())}</b><span>${t}. Compatibility score ${full[m].score === null ? "n/a" : full[m].score} (${full[m].label.toLowerCase()}).</span></div>`).join("")}
-      </div></section>`;
+    ${sourceBanner(given, total)}`;
 
   const sections = clauses.map(c => {
     const b = boxesFor(c.id, ch), why = CLAUSE_WHY[c.id] || ["This clause is part of the contract you built."];
