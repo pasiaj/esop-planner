@@ -189,7 +189,7 @@
 <body>
 <header class="site"><div class="site-in">
     <span class="logo" id="logo">ESOP tool</span>
-    <nav class="sitenav" aria-label="Pages"><a href="index.html" aria-current="page">Builder</a><a href="explainer.html" data-page>Explainer</a><a href="outcome.html" data-page>How it applies to me</a><a href="scenarios.html" data-page>Scenarios</a><a href="operations.html" data-page>Running the plan</a><a href="terms.html" data-page>Terms table</a><a href="contract.html" data-page>Contract</a></nav>
+    <nav class="sitenav" aria-label="Pages"><a href="start.html" data-page>Start here</a><a href="index.html" aria-current="page">Builder</a><a href="explainer.html" data-page>Explainer</a><a href="outcome.html" data-page>How it applies to me</a><a href="scenarios.html" data-page>Scenarios</a><a href="operations.html" data-page>Running the plan</a><a href="terms.html" data-page>Terms table</a><a href="contract.html" data-page>Contract</a></nav>
     <span class="draft">DRAFT: not legal advice</span></div></header>
 
 <main>
@@ -278,6 +278,7 @@ function renderLeft() {
   const doneSteps = FLOW.map((_, s) => { const ds = DECISIONS.filter(d => d.step === s); return ds.every(d => d.skip(ch) || ch[d.id] !== undefined); });
   const answered = DECISIONS.filter(d => ch[d.id] !== undefined).length;
   $("#left").innerHTML = `
+    <p class="layer2" style="margin:0 0 10px">New here? <a href="start.html" data-page>Take the two-minute tour</a> of how the pages fit together.</p>
     <ol class="steps" aria-label="Steps">${FLOW.map((s, i) => `<li class="${i === cur.step && !complete ? "here" : doneSteps[i] ? "done" : ""}">${i + 1}. ${esc(s)}</li>`).join("")}</ol>
     ${namesPanel()}
     <p class="keyline"><span class="recd" style="margin-left:0">★ Recommended</span> = lowest combined risk across Hong Kong, Finland and China, given your earlier answers (for country terms: lowers risk or tax). <span class="std" style="margin-left:0">Standard</span> = the agreed term sheet.</p>
