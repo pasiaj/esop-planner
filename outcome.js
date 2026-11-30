@@ -1,0 +1,168 @@
+"use strict";
+/* Explainer 2: how the contract plays out for one typical employee. Illustrative: the tax figures use the research files' rates. */
+
+const DEF = { hk: { units: 1000, gp: 78, xp: 312, sal: 1200000 }, fi: { units: 1000, gp: 10, xp: 40, sal: 80000 }, cn: { units: 1000, gp: 70, xp: 280, sal: 600000 } };
+const JOBS = [["stay", "I stay until the exit"], ["resign", "I resign"], ["redundant", "I am made redundant"], ["cause", "I am dismissed for serious misconduct (Cause)"], ["fraud", "I am dismissed for fraud or theft (Cause)"], ["death", "I die"]];
+let CH, GIVEN, TOTAL;
+
+const num = (k, d) => { const v = parseFloat(getParam(k, "")); return isFinite(v) ? v : d; };
+function inputs() {
+  const c = state.view, d = DEF[c];
+  return { units: num("u", d.units), gp: num("gp", d.gp), xp: num("xp", d.xp), sal: num("sal", d.sal), job: getParam("job", "stay"), lm: num("lm", 30), xm: num("xm", 60) };
+}
+
+/* ---------- the calculation ---------- */
+function compute(ch, c, inp) {
+  const I = ch.instrument, sched = vestSchedule(ch), T = TAXC[c], notes = [];
+  const out = { units: inp.units, sched, notes, expired: false, unmodelled: false };
+  const X = inp.xm, leaves = inp.job !== "stay" && inp.lm < X, Lm = leaves ? inp.lm : null;
+  const expiry = { y10: 120, y5: 60, exit: Infinity }[ch.expiry || "y10"];
+  const cashAward = I === "options" || I === "units";
+  const strike = (ch.price || "fmv") === "zero" ? 0 : (ch.price || "fmv") === "discount" ? inp.gp * 0.8 : inp.gp;
+  const path = t => inp.gp + (inp.xp - inp.gp) * Math.min(1, Math.max(0, t / X));   // straight-line value, for buy-backs before the exit
+  out.strike = strike; out.leaves = leaves; out.Lm = Lm; out.X = X; out.expiry = expiry;
+  if (sched.kind === "milestones") { out.unmodelled = true; notes.push("Vesting follows milestones, so the timeline and payout cannot be modelled here."); return out; }
+  if (cashAward && X > expiry) { out.expired = true; notes.push(`The award lapses after ${expiry / 12} years and the exit comes later, so it pays nothing.`); }
+
+  let vf, kept = 0, continuing = 0, lostVested = 0, lostUnvested = 0, paidAtLeave = false, payMonth = X;
+  if (!leaves) {
+    vf = vestedFraction(sched, X);
+    const rule = ch.unearned || "continue";
+    if (rule === "accelerate") { kept = 1; notes.push("The exit makes everything vest, so the whole award is paid."); }
+    else { kept = vf; continuing = 1 - vf; notes.push(rule === "board" ? "The Board decides what happens to the unearned part; shown here as still vesting." : "The unearned part keeps vesting on the same schedule and is paid later."); }
+  } else {
+    vf = vestedFraction(sched, Lm); lostUnvested = 1 - vf;
+    const buyback = (ch.keep || "keep") === "buyback";
+    if (inp.job === "resign" || inp.job === "redundant") { kept = vf; }
+    else if (inp.job === "cause" || inp.job === "fraud") {
+      const rule = ch.cause || "all";
+      if (rule === "all" || (rule === "fraud" && inp.job === "fraud")) { lostVested = vf; kept = 0; notes.push("Dismissal for Cause: the earned part is lost too."); }
+      else { kept = vf; notes.push(rule === "fraud" ? "The misconduct is not fraud-type, so the earned part is kept." : "Only the unearned part is lost; the earned part is kept."); }
+    } else if (inp.job === "death") {
+      const rule = ch.death || "estate";
+      if (rule === "lapse") { lostVested = vf; kept = 0; notes.push("On death the awards lapse."); } else { kept = vf; notes.push(rule === "board" ? "On death the Board decides; shown as passing to the estate." : "The earned part passes to the estate."); }
+    }
+    if (kept > 0 && buyback && inp.job !== "death") { paidAtLeave = true; payMonth = Lm; notes.push("The company buys back what you earned shortly after you leave, at the fair value of that day."); }
+  }
+  out.vf = vf; out.kept = kept; out.continuing = continuing; out.lostVested = lostVested; out.lostUnvested = lostUnvested; out.paidAtLeave = paidAtLeave; out.payMonth = payMonth;
+
+  // money
+  const U = inp.units, unitsPaid = out.expired ? 0 : kept * U, priceAt = paidAtLeave ? path(Lm) : inp.xp;
+  let gross = 0, tax = 0, invested = 0, staged = null, label = "Payout", blocked = null;
+  if (I === "purchase") {
+    invested = inp.gp * U; label = "Sale proceeds";
+    if (!leaves) gross = inp.xp * U; else if (inp.job === "cause" || inp.job === "fraud") gross = Math.min(inp.gp, path(Lm)) * U; else gross = path(Lm) * U;
+    const gain = gross - invested; tax = c === "hk" ? 0 : T.capital(gain);
+    if (c === "cn") blocked = "Buying shares is not workable for staff in China (no lawful route to fund or register it). The figures are shown as if it were allowed.";
+    out.gain = gain;
+  } else if (I === "restricted") {
+    gross = unitsPaid * priceAt; tax = T.gainTax(gross, inp.sal); label = "Value of shares";
+    notes.push("Free shares are simplified here: tax on their full value is shown at the exit; in practice it can arise earlier.");
+    if (c === "cn") blocked = "Holding shares is not workable for staff in China. The figures are shown as if the value were paid in cash.";
+  } else {
+    const spread = Math.max(0, priceAt - strike); gross = unitsPaid * spread;
+    const stagedOn = c === "cn" && ch.gateCN === "yes" && ch.cnStaged === "yes" && !paidAtLeave && gross > 0;
+    if (stagedOn) { const part = gross / 3; staged = [0, 1, 2].map(i => ({ year: i + 1, gross: part, tax: T.gainTax(part, inp.sal) })); tax = staged.reduce((s, y) => s + y.tax, 0); }
+    else tax = T.gainTax(gross, inp.sal);
+    label = I === "options" ? "Option gain" : "Unit payout";
+    if (c === "cn" && I === "options" && !(ch.gateCN === "yes" && ch.cnUnits === "yes")) blocked = "Share options cannot lawfully be delivered to staff in China. Shown as if paid in cash; apply the China cash-units term in the builder.";
+  }
+  out.gross = gross; out.tax = tax; out.net = gross - tax - invested; out.invested = invested; out.staged = staged; out.label = label; out.blocked = blocked;
+  out.eff = gross > invested ? tax / (gross - (I === "purchase" ? invested : 0)) : 0;
+  return out;
+}
+
+/* ---------- drawing ---------- */
+function timelineSvg(o) {
+  const W = 820, H = 250, L = 46, R = 16, Tp = 34, B = 40, s = o.sched;
+  const maxM = Math.min(144, Math.max(48, Math.ceil(Math.max(s.months || 48, o.X, o.leaves ? o.Lm : 0) / 12) * 12));
+  const x = m => L + (m / maxM) * (W - L - R), y = f => H - B - f * (H - B - Tp);
+  let area = `M${x(0)},${y(0)}`, last = 0;
+  if (s.kind === "schedule") { for (const st of s.steps) { area += ` L${x(st.m)},${y(last)} L${x(st.m)},${y(st.f)}`; last = st.f; } area += ` L${x(Math.min(maxM, s.months))},${y(last)}`; if (s.months < maxM) area += ` L${x(maxM)},${y(last)}`; }
+  else if (s.kind === "owned") area += ` L${x(0)},${y(1)} L${x(maxM)},${y(1)}`;
+  area += ` L${x(maxM)},${y(0)} Z`;
+  const cut = o.leaves ? x(o.Lm) : null;
+  const ticks = []; for (let m = 0; m <= maxM; m += 12) ticks.push(`<line x1="${x(m)}" y1="${H - B}" x2="${x(m)}" y2="${H - B + 5}" stroke="#9aa3b5"/><text x="${x(m)}" y="${H - B + 20}" text-anchor="middle" font-size="12" fill="#5d6578">${m === 0 ? "Grant" : "Year " + m / 12}</text>`);
+  const grid = [0, .5, 1].map(f => `<line x1="${L}" y1="${y(f)}" x2="${W - R}" y2="${y(f)}" stroke="#e5e8f0"/><text x="${L - 6}" y="${y(f) + 4}" text-anchor="end" font-size="12" fill="#5d6578">${f * 100}%</text>`).join("");
+  const mark = (m, color, label, dash, row) => `<line x1="${x(m)}" y1="${Tp - 6}" x2="${x(m)}" y2="${H - B}" stroke="${color}" stroke-width="2" ${dash ? 'stroke-dasharray="5 4"' : ""}/><text x="${x(m)}" y="${Tp - 12 - row * 14}" text-anchor="middle" font-size="12" font-weight="700" fill="${color}">${label}</text>`;
+  const exp = o.expiry !== Infinity && o.expiry <= maxM ? mark(o.expiry, "#8a5300", "Award expires", true, 0) : "";
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Vesting timeline with the leave month and the exit month marked">
+    <defs><clipPath id="keep"><rect x="0" y="0" width="${cut === null ? W : cut}" height="${H}"/></clipPath><clipPath id="gone"><rect x="${cut === null ? W : cut}" y="0" width="${W}" height="${H}"/></clipPath></defs>
+    ${grid}<path d="${area}" fill="#9fd9b6" clip-path="url(#keep)"/><path d="${area}" fill="#d5d9e2" clip-path="url(#gone)"/><path d="${area}" fill="none" stroke="#2e9e5b" stroke-width="2" clip-path="url(#keep)"/>
+    ${ticks.join("")}${exp}
+    ${o.leaves ? mark(o.Lm, "#d1303f", "You leave", true, 0) : ""}${mark(Math.min(o.X, maxM), "#1f4fd8", "Exit", false, o.leaves && Math.abs(o.X - o.Lm) < 8 ? 1 : 0)}</svg>`;
+}
+const pctOf = (n, d) => d ? Math.round((n / d) * 1000) / 10 : 0;
+function stackBar(o) {
+  const segs = [["Paid to you", o.expired ? 0 : o.kept, "#2e9e5b"], ["Still vesting", o.expired ? 0 : o.continuing, "#1f4fd8"], ["Earned but lost", o.expired ? o.kept + o.lostVested : o.lostVested, "#d1303f"], ["Unearned, lost", o.lostUnvested, "#aab2c4"]];
+  return `<div class="stack" role="img" aria-label="Your units">${segs.map(([n, f, c]) => f > 0 ? `<i style="width:${f * 100}%;background:${c}" title="${n}"></i>` : "").join("")}</div>
+    <div class="legendrow">${segs.filter(s => s[1] > 0).map(([n, f, c]) => `<span style="--c:${c}">${n}: ${Math.round(f * o.units).toLocaleString("en-US")} units (${pctOf(f, 1) * 1}%)</span>`).join("") || "<span style=\"--c:#aab2c4\">Nothing is earned yet</span>"}</div>`;
+}
+function hbar(label, v, max, color, text) { return `<div class="hbar"><span>${esc(label)}</span><span class="bar"><i style="width:${max > 0 ? Math.max(0, Math.min(100, v / max * 100)) : 0}%;background:${color}"></i></span><span class="n">${esc(text)}</span></div>`; }
+
+/* ---------- page ---------- */
+function paymentNote(c, ch, o) {
+  const terms = { fi: ch.gateFI === "yes", cn: ch.gateCN === "yes" };
+  if (c === "fi") return terms.fi && ch.fiPayroll === "yes" ? "Paid through Finnish payroll in euros with tax withheld at source; the parent funds the tax." : "Without the Finland payroll term, tax on an option gain can fall due even when no cash has arrived. Apply the term in the builder.";
+  if (c === "cn") return terms.cn && ch.cnUnits === "yes" || ch.instrument === "units" ? "Paid in RMB through the PRC employer's payroll, with individual income tax withheld." : "Shares cannot be delivered; apply the China units term so the award is paid in cash through payroll.";
+  return "Paid by the Company. Hong Kong has no payroll withholding on this: you report it and pay the tax on your assessment, and the Company reports the gain on form IR56B.";
+}
+function renderResults() {
+  const c = state.view, inp = inputs(), ch = CH, T = TAXC[c], o = compute(ch, c, inp), cur = T.cur;
+  const el = document.getElementById("results");
+  if (o.unmodelled) { el.innerHTML = `<div class="card res-card"><h2>Your award</h2><div class="say warn">${esc(o.notes[0])}</div></div>`; return; }
+  const earnedAtEnd = o.leaves ? o.vf : vestedFraction(o.sched, o.X);
+  const headline = o.expired ? "The award expires before the exit, so you receive nothing." : o.gross <= 0 && o.kept > 0 ? "The exit price is not above the price you pay, so the award is worth nothing." : "";
+  const where = o.paidAtLeave ? `Paid in month ${o.payMonth}, soon after you leave.` : o.kept > 0 && !o.expired ? `Paid at the exit, in month ${o.X} (year ${Math.round(o.X / 12 * 10) / 10}).` : "";
+  const clauseLinks = [["c-vest", "Vesting"], ["c-pay", "Exercise or payment"], ["c-leave", "Leaving the company"], ["c-tax", "Taxes"]].concat(ch.gateFI === "yes" && c === "fi" ? [["c-fi", "Finland schedule"]] : [], ch.gateCN === "yes" && c === "cn" ? [["c-cn", "China schedule"]] : []);
+  el.innerHTML = `
+    <div class="card res-card"><span class="tag">Your award</span><h2>Where your ${o.units.toLocaleString("en-US")} units stand</h2>
+      ${timelineSvg(o)}
+      <div class="kpis">
+        <div class="kpi"><b>Earned at ${o.leaves ? "leaving" : "the exit"}</b><span>${Math.round(earnedAtEnd * 1000) / 10}%</span><small>${Math.round(earnedAtEnd * o.units).toLocaleString("en-US")} units</small></div>
+        <div class="kpi"><b>You keep</b><span>${Math.round((o.expired ? 0 : o.kept) * o.units).toLocaleString("en-US")}</span><small>units that pay out</small></div>
+        <div class="kpi"><b>You lose</b><span>${Math.round((o.lostVested + o.lostUnvested + (o.expired ? o.kept : 0)) * o.units).toLocaleString("en-US")}</span><small>units</small></div>
+      </div>${stackBar(o)}
+      ${o.notes.map(n => `<div class="say">${esc(n)}</div>`).join("")}</div>
+    <div class="card res-card"><span class="tag teal">Your money</span><h2>What you take home (illustrative)</h2>
+      ${o.blocked ? `<div class="say bad">${esc(o.blocked)}</div>` : ""}
+      ${headline ? `<div class="say warn">${esc(headline)}</div>` : ""}
+      ${o.gross > 0 || o.invested > 0 ? `
+      ${o.invested ? hbar("You paid for shares", o.invested, Math.max(o.gross, o.invested), "#aab2c4", money(cur, o.invested)) : ""}
+      ${hbar(o.label + " before tax", o.gross, Math.max(o.gross, o.invested), "#2e9e5b", money(cur, o.gross))}
+      ${hbar("Income tax", o.tax, Math.max(o.gross, o.invested), "#d1303f", money(cur, o.tax))}
+      ${hbar(o.invested ? "Net gain" : "In your pocket", Math.max(0, o.net), Math.max(o.gross, o.invested), "#1f4fd8", money(cur, o.net))}
+      <p class="small muted" style="margin:6px 0 0">Tax is about ${Math.round(o.eff * 1000) / 10}% of the ${o.invested ? "gain" : "payout"}. ${where}</p>
+      ${o.staged ? `<div class="say">China staged payout: the payout is split over three tax years, which lowers the tax. <div class="years">${o.staged.map(y => `<div class="yr"><b>Year ${y.year}</b>${money(cur, y.gross)} paid, ${money(cur, y.tax)} tax</div>`).join("")}</div></div>` : ""}` : `<p class="muted">No payout in this case.</p>`}
+      <div class="say">${esc(paymentNote(c, ch, o))}</div>
+      <p class="small muted" style="margin:10px 0 0">${esc(T.note)} The figures assume the whole payout lands in one tax year on top of your salary, with no other income. The value between grant and exit is assumed to grow in a straight line. This is an illustration, not tax advice.</p></div>
+    <div class="card res-card"><span class="tag">The contract</span><h2>Which clauses decide this</h2>
+      <ul class="clist">${clauseLinks.map(([id, t]) => `<li><a href="${linkWith("explainer.html", { go: id })}">${t}</a></li>`).join("")}</ul>
+      <p class="small muted">Open the <a href="${pageHref("explainer.html")}">Explainer</a> to read each clause with its reason, or the <a href="${pageHref("scenarios.html")}">Scenarios</a> page for other cases.</p></div>`;
+}
+
+function renderCtrl() {
+  const c = state.view, inp = inputs(), T = TAXC[c];
+  const jobs = JOBS.map(([k, t]) => `<option value="${k}" ${inp.job === k ? "selected" : ""}>${esc(t)}</option>`).join("");
+  document.getElementById("ctrl").innerHTML = `
+    <h2 style="margin:0 0 4px;font-size:1.1rem">The employee</h2><div class="small muted">Change anything: the results update. Defaults are the research examples.</div>
+    <div class="two"><div><label for="u">Units</label><input id="u" type="number" min="1" step="100" value="${inp.units}"></div><div><label for="gp">Price at grant (${T.cur})</label><input id="gp" type="number" min="0" step="1" value="${inp.gp}"></div></div>
+    <div class="two"><div><label for="xp">Price at exit (${T.cur})</label><input id="xp" type="number" min="0" step="1" value="${inp.xp}"></div><div><label for="sal">Yearly salary (${T.cur})</label><input id="sal" type="number" min="0" step="1000" value="${inp.sal}"></div></div>
+    <label for="job">What happens to my job</label><select id="job">${jobs}</select>
+    <label for="lm">Month I leave <span class="val" id="lmv">${inp.lm}</span></label><input id="lm" type="range" min="1" max="120" value="${inp.lm}" ${inp.job === "stay" ? "disabled" : ""}>
+    <label for="xm">Month of the exit <span class="val" id="xmv">${inp.xm}</span></label><input id="xm" type="range" min="6" max="132" value="${inp.xm}">
+    <p class="small muted" style="margin:12px 0 0">Month 12 is the first anniversary of the grant. Year 10 is month 120.</p>`;
+  const bind = (id, key) => { const e = document.getElementById(id); e.oninput = () => { setParam(key, e.value); const v = document.getElementById(id + "v"); if (v) v.textContent = e.value; if (id === "job") renderCtrl(); renderResults(); }; };
+  bind("u", "u"); bind("gp", "gp"); bind("xp", "xp"); bind("sal", "sal"); bind("job", "job"); bind("lm", "lm"); bind("xm", "xm");
+}
+function renderHead() {
+  const sub = `<span class="lbl2">Country</span><div class="seg" role="group" aria-label="Country">${Object.keys(JUR).map(j => `<button type="button" data-j="${j}" aria-pressed="${j === state.view}">${JUR[j]}</button>`).join("")}</div>`;
+  document.getElementById("head").innerHTML = siteHeader("outcome.html", sub);
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { state.view = b.dataset.j; for (const k of ["u", "gp", "xp", "sal"]) { const p = hashParams(); p.delete(k); history.replaceState(null, "", "#" + p.toString()); } setParam("v", state.view); renderHead(); renderCtrl(); renderResults(); });
+}
+function init() {
+  const r = loadChoices(); CH = r.ch; GIVEN = r.given; TOTAL = r.total;
+  document.getElementById("banner").innerHTML = sourceBanner(GIVEN, TOTAL);
+  bindSourceBanner(); renderHead(); renderCtrl(); renderResults();
+}
+init();
