@@ -52,20 +52,8 @@
 .route-cross { border: 1px solid currentColor; border-radius: 2px; background: linear-gradient(90deg, transparent 4px, currentColor 4px 6px, transparent 6px), linear-gradient(transparent 5px, currentColor 5px 7px, transparent 7px); height: 12px; }
 
 
-.welcome-markets { padding: 31px 0 clamp(40px, 5vw, 66px); border-top: 1px solid var(--welcome-border); }
-.welcome-markets h2, .workflow-intro h2 { margin: 0; font-size: clamp(1.9rem, 3.5vw, 3.25rem); line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; }
-.section-lead { margin: 7px 0 21px; color: var(--welcome-muted); }
-.market-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.market-card { display: flex; flex-direction: column; min-width: 0; padding: clamp(16px, 2vw, 25px); border: 1px solid var(--welcome-border); border-top: 4px solid var(--market-color); border-radius: 12px; background: #fff; }
-.market-hk { --market-color: #9c523d; }
-.market-cn { --market-color: #7a601d; }
-.market-fi { --market-color: #34687b; }
-.market-name { margin: 0 0 8px; color: var(--market-color); font-size: .83rem; font-weight: 780; }
-.market-card h3, .workflow-card h3 { margin: 0; font-size: clamp(1.15rem, 2.2vw, 1.48rem); line-height: 1.2; letter-spacing: -.03em; }
-.market-card p:not(.market-name) { margin: 8px 0 0; color: var(--welcome-muted); font-size: .925rem; }
-.market-detail { margin-top: auto; padding-top: 16px; }
-.market-detail strong { display: block; padding-top: 12px; border-top: 1px solid var(--welcome-border); font-size: .83rem; }
-.market-detail p:not(.market-name) { margin-top: 4px; }
+.workflow-intro h2, .comparison-intro h2 { margin: 0; font-size: clamp(1.9rem, 3.5vw, 3.25rem); line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; }
+.workflow-card h3, .comparison-card h3 { margin: 0; font-size: clamp(1.15rem, 2.2vw, 1.48rem); line-height: 1.2; letter-spacing: -.03em; }
 
 .welcome-workflow { padding: clamp(30px, 5vw, 60px) 0; border-top: 1px solid var(--welcome-border); scroll-margin-top: 20px; }
 .workflow-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .87fr); gap: 16px 46px; align-items: end; margin-bottom: 26px; }
@@ -86,22 +74,17 @@
 .tool-arrow { font-weight: 720; }
 
 
-.welcome-example, .welcome-footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .87fr); gap: 20px 46px; }
-.welcome-example { align-items: center; margin-bottom: 30px; padding: clamp(22px, 4vw, 46px); border-radius: 16px; background: #16352f; color: #f4fbf1; }
-.welcome-example h2 { margin: 0; font-size: clamp(1.35rem, 2.9vw, 2.1rem); line-height: 1.12; letter-spacing: -.035em; text-wrap: balance; }
-.welcome-example p { margin: 10px 0 0; color: #deebe2; font-size: .925rem; }
-.welcome-example a { margin-top: 4px; color: var(--welcome-mint); }
-.welcome-example a:focus-visible { outline-color: var(--welcome-mint); }
-.example-link-note { font-size: .825rem; font-weight: 550; }
-.example-graphic { margin: 0; }
-.example-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; height: 12px; }
-.example-bar span:first-child { border-radius: 5px 0 0 5px; background: var(--welcome-mint); }
-.example-bar span:last-child { border-radius: 0 5px 5px 0; background: #7b988c; }
-.example-result { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 11px 0 0; }
-.example-result div { display: flex; flex-direction: column-reverse; gap: 3px; }
-.example-result dd { margin: 0; font-size: clamp(1.65rem, 3.2vw, 2.65rem); line-height: 1.1; font-weight: 740; letter-spacing: -.045em; }
-.example-result dt { font-size: .83rem; color: #deebe2; }
-.welcome-footer { border-top: 1px solid var(--welcome-border); padding: 19px 0 42px; }
+.welcome-comparison { margin-bottom: 30px; padding: clamp(22px, 4vw, 46px); border-radius: 16px; background: #16352f; color: #f4fbf1; }
+.comparison-intro p { margin: 10px 0 0; color: #deebe2; }
+.comparison-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+.comparison-card { padding: clamp(16px, 2.4vw, 27px); border: 1px solid #58776d; border-radius: 10px; background: #1c3e36; }
+.comparison-card dl { display: grid; gap: 12px; margin: 17px 0 11px; }
+.comparison-card dl div { padding-top: 10px; border-top: 1px solid #58776d; }
+.comparison-card dt { font-size: .85rem; font-weight: 720; }
+.comparison-card dd { margin: 3px 0 0; color: #deebe2; font-size: .925rem; }
+.welcome-comparison a { color: var(--welcome-mint); }
+.welcome-comparison a:focus-visible { outline-color: var(--welcome-mint); }
+.welcome-footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .87fr); gap: 20px 46px; border-top: 1px solid var(--welcome-border); padding: 19px 0 42px; }
 .welcome-footer p { max-width: 59ch; margin: 0; color: var(--welcome-muted); font-size: .875rem; }
 .welcome-footer strong { color: var(--welcome-ink); }
 
@@ -113,7 +96,7 @@
   .welcome-wrap { width: calc(100% - 36px); }
   .welcome-header-inner { min-height: 62px; }
   .welcome-nav { gap: 12px; font-size: .82rem; }
-  .welcome-hero, .market-grid, .workflow-intro, .workflow-grid, .welcome-example, .welcome-footer { grid-template-columns: 1fr; }
+  .welcome-hero, .workflow-intro, .workflow-grid, .comparison-grid, .welcome-footer { grid-template-columns: 1fr; }
   .welcome-hero { gap: 24px; padding: 37px 0 29px; }
   .welcome-intro h1 { font-size: clamp(2.55rem, 9.5vw, 4.15rem); }
   .welcome-lead { margin-top: 16px; }
