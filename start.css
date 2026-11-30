@@ -21,7 +21,7 @@
 .welcome-mark i:nth-child(3) { height: 100%; }
 .welcome-nav { display: flex; gap: 24px; font-size: 14px; font-weight: 650; }
 .welcome-nav a { text-decoration: none; }
-.welcome-nav a:hover, .welcome-text-link:hover, .workflow-card a:hover { text-decoration: underline; text-underline-offset: .22em; }
+.welcome-nav a:hover, .welcome-text-link:hover, .tool-link:hover strong { text-decoration: underline; text-underline-offset: .22em; }
 
 .welcome-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(30px, 5vw, 72px); padding: clamp(44px, 6vw, 82px) 0 clamp(40px, 5vw, 66px); }
 .welcome-intro h1 { margin: 0; max-width: 16ch; font-size: clamp(2.65rem, 5.2vw, 4.65rem); line-height: 1.005; letter-spacing: -.062em; font-weight: 750; text-wrap: balance; }
@@ -62,7 +62,7 @@
 .market-fi { --market-color: #34687b; }
 .market-name { margin: 0 0 8px; color: var(--market-color); font-size: .83rem; font-weight: 780; }
 .market-card h3, .workflow-card h3 { margin: 0; font-size: clamp(1.15rem, 2.2vw, 1.48rem); line-height: 1.2; letter-spacing: -.03em; }
-.market-card p:not(.market-name), .workflow-card p { margin: 8px 0 0; color: var(--welcome-muted); font-size: .925rem; }
+.market-card p:not(.market-name) { margin: 8px 0 0; color: var(--welcome-muted); font-size: .925rem; }
 .market-detail { margin-top: auto; padding-top: 16px; }
 .market-detail strong { display: block; padding-top: 12px; border-top: 1px solid var(--welcome-border); font-size: .83rem; }
 .market-detail p:not(.market-name) { margin-top: 4px; }
@@ -72,14 +72,19 @@
 .workflow-intro h2 { max-width: 18ch; }
 .workflow-intro p { margin: 0; max-width: 52ch; color: var(--welcome-muted); }
 .workflow-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; margin: 0; padding: 0; list-style: none; }
-.workflow-card { position: relative; min-width: 0; padding: clamp(17px, 2.2vw, 27px); border: 1px solid var(--welcome-border); border-radius: 12px; background: #e9f1e7; }
-.workflow-card + .workflow-card::before { position: absolute; top: 31px; left: -21px; width: 12px; height: 12px; border-top: 2px solid #588276; border-right: 2px solid #588276; transform: rotate(45deg); content: ""; }
+.workflow-card { min-width: 0; padding: clamp(17px, 2.2vw, 27px); border: 1px solid var(--welcome-border); border-radius: 12px; background: #e9f1e7; }
 .workflow-image { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; margin-top: 13px; border-radius: 8px; background: #102a24; }
-.workflow-card ul { margin: 12px 0 0; padding: 0; list-style: none; }
-.workflow-card ul li { padding-top: 9px; border-top: 1px solid #c5d7ca; }
-.workflow-card ul li + li { margin-top: 12px; }
-.workflow-card a { display: inline-flex; align-items: center; gap: 8px; min-height: 26px; font-weight: 740; text-decoration: none; }
-.workflow-card p { margin: 2px 0 0; }
+.tool-links { margin: 12px 0 0; padding: 0; list-style: none; }
+.tool-links li { border-top: 1px solid #c5d7ca; }
+.tool-link { display: grid; grid-template-columns: 35px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 12px 0; text-decoration: none; }
+.tool-links li:last-child .tool-link { padding-bottom: 0; }
+.tool-link strong, .tool-link small { display: block; }
+.tool-link strong { font-size: .95rem; }
+.tool-link small { margin-top: 2px; color: var(--welcome-muted); font-size: .875rem; line-height: 1.45; }
+.tool-icon { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 8px; background: #d7e8da; color: var(--welcome-green); }
+.tool-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.65px; stroke-linecap: round; stroke-linejoin: round; }
+.tool-arrow { font-weight: 720; }
+
 
 .welcome-example, .welcome-footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .87fr); gap: 20px 46px; }
 .welcome-example { align-items: center; margin-bottom: 30px; padding: clamp(22px, 4vw, 46px); border-radius: 16px; background: #16352f; color: #f4fbf1; }
@@ -114,7 +119,6 @@
   .welcome-lead { margin-top: 16px; }
   .welcome-actions { margin-top: 17px; }
   .workflow-intro { margin-bottom: 18px; }
-  .workflow-card + .workflow-card::before { top: -21px; left: calc(50% - 6px); transform: rotate(135deg); }
 }
 @media (max-width: 380px) {
   .welcome-nav { gap: 9px; }
