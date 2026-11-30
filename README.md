@@ -10,6 +10,7 @@ Live: https://pasiaj.com/esop-planner/
 
 | Page | What it does |
 |------|--------------|
+| `start.html` | Start here: a two-minute tour of the pages and how they depend on each other |
 | `index.html` | Builder: answer the questions, see the Plan rules and a per-person Grant Notice, with compatibility scores for HK, FI and CN |
 | `explainer.html` | The plan explained in plain language |
 | `outcome.html` | How the plan applies to one employee |
