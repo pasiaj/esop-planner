@@ -74,14 +74,36 @@ function boxesFor(clauseId, ch) {
 }
 
 /* ---------- plain-English pieces from the answers ---------- */
-function plainSummary(ch) {
-  const I = ch.instrument;
-  const what = { options: "options: the right to buy company shares later at a fixed price", units: "units: a cash payment that follows the growth of the company share value, with no shares involved", purchase: "an offer to buy real company shares at today's price", restricted: "real company shares that you earn by staying" }[I];
-  const when = { exit: "when the company is sold or listed", windows: "when the company is sold or listed, or in a window the Board opens", free: "whenever you ask, once the award is earned" }[ch.when || "windows"];
-  const keep = (ch.keep || "keep") === "keep" ? "If you leave in good standing you keep what you have earned" : "If you leave in good standing the company buys back what you have earned";
-  const cause = { all: "If you are dismissed for serious misconduct you lose the whole award", unearned: "If you are dismissed for serious misconduct you lose only what you have not yet earned", fraud: "If you are dismissed for serious misconduct you lose what is unearned, and what is earned only if the misconduct is fraud, theft or a breach of confidentiality" }[ch.cause || "all"];
-  const cash = (I === "purchase" || I === "restricted") ? "" : ` You turn it into value ${when}.`;
-  return `You receive ${what}. ${vestPhrase(ch)}.${cash} ${keep}. ${cause}.`;
+function employeeQuestions(ch) {
+  const instrument = ch.instrument;
+  const award = {
+    options: "You receive options. Each gives you the right to buy a share at the exercise price.",
+    units: "You receive cash-settled units. The plan uses the share value to calculate what you may be paid.",
+    purchase: "You receive an offer to buy company shares at the subscription price.",
+    restricted: "You receive shares at no purchase price, subject to the plan’s vesting and forfeiture rules."
+  }[instrument];
+  const timing = {
+    exit: "at a liquidity event defined in the plan",
+    windows: "at a liquidity event defined in the plan or during a window the Board opens",
+    free: "once the award is earned, by written request"
+  }[ch.when || "windows"];
+  const realise = {
+    options: `You can exercise earned options ${timing}. Exercise and selling shares can happen at different times.`,
+    units: `Earned units are payable ${timing}, subject to the plan’s payment terms.`,
+    purchase: "You own the shares when you buy them. A sale follows the company’s transfer rules.",
+    restricted: "You can sell vested shares as the company’s transfer rules allow."
+  }[instrument];
+  const leaver = instrument === "purchase"
+    ? "The company may buy back your shares. The price depends on why you leave."
+    : ch.keep === "buyback"
+      ? "If you leave for a reason other than Cause, the company buys back earned awards at fair value under the plan. Unearned awards lapse."
+      : "If you leave for a reason other than Cause, you keep what you earned. Unearned awards lapse.";
+  return [
+    ["What am I receiving?", award, "c-grant", "Awards and Grant Notices"],
+    ["When do I earn it?", vestPhrase(ch) + ".", "c-vest", "Vesting terms"],
+    ["When can I turn it into shares or cash?", realise, "c-pay", "Exercise or payment terms"],
+    ["What happens if I leave?", leaver, "c-leave", "Leaver terms"]
+  ];
 }
 function glossary(ch) {
   const g = [];
@@ -97,38 +119,63 @@ function glossary(ch) {
   return g;
 }
 function faq(ch) {
-  const I = ch.instrument, s = vestSchedule(ch), q = [];
-  q.push(["What am I actually getting?", plainSummary(ch).split(". ")[0] + "."]);
-  q.push(["When do I earn it?", vestPhrase(ch) + "."]);
-  q.push(["Do I need to pay anything when I leave?", I === "options" ? "No. You do not have to exercise when you leave. Earned options stay " + ((ch.keep || "keep") === "keep" ? "alive until an exit or a window." : "with you only until the company buys them back at fair value.") : I === "units" ? "No. Nothing is payable by you at any time; the company pays you." : "You have already paid, if you bought shares; otherwise nothing is payable."]);
-  q.push(["What if I leave normally?", (ch.keep || "keep") === "keep" ? "You are a good leaver. You keep what has vested and lose what has not." : "You are a good leaver. The company buys back what has vested, at fair value, and you lose what has not vested."]);
-  q.push(["What if I am dismissed for serious misconduct?", { all: "That is a bad-leaver case: the whole award ends.", unearned: "You lose the unearned part; what you earned stays yours.", fraud: "You lose the unearned part. Earned awards are lost only for fraud-type conduct." }[ch.cause || "all"] + " In some countries a court may reduce this; see the country schedule."]);
-  q.push(["When do I actually get money or shares?", I === "purchase" || I === "restricted" ? "You already hold the shares; selling them follows the company's articles and any shareholders' agreement." : "Usually " + ({ exit: "when the company is sold or listed.", windows: "when the company is sold or listed, or in a window the Board opens.", free: "whenever you ask, once the award is earned." }[ch.when || "windows"])]);
-  q.push(["Will I need my own cash?", I === "options" ? ((ch.paying || "deduct") === "deduct" ? "No. The price and tax come out of the proceeds." : "Yes. You pay the exercise price in cash when you exercise.") : I === "units" ? "No." : I === "purchase" ? "Yes. You pay the full price to buy the shares." : "No payment, but tax may be due on shares you receive."]);
-  q.push(["How does tax work?", "In most countries tax arises when value is paid or realised, not when the award is granted. " + ((ch.tax || "employee") === "employee" ? "Tax is yours; the company withholds where the law requires and does not top it up." : "The company pays the tax on top (a gross-up).") + " The exact answer depends on your country and on whether you moved during vesting."]);
-  return q;
+  const upfront = {
+    options: pricing(ch).zero ? "There is no exercise price. Tax may still be due."
+      : ch.paying === "cash" ? "You generally pay the exercise price when you exercise. Check the settlement clause for exceptions."
+      : "The plan covers the exercise price through settlement. Tax can still be due.",
+    units: "You do not pay an exercise price. Any strike value reduces the payout.",
+    purchase: "You pay the subscription price to buy the shares.",
+    restricted: "There is no purchase price. Tax may still arise on the shares."
+  }[ch.instrument];
+  const cause = ch.instrument === "purchase"
+    ? "The company may buy back your shares at the lower of their cost and fair market value."
+    : {
+      all: "Under the group terms, all awards lapse on dismissal for Cause.",
+      unearned: "Under the group terms, you keep earned awards and lose unearned awards.",
+      fraud: "Under the group terms, unearned awards lapse. Earned awards also lapse for fraud, theft or serious breach of confidentiality."
+    }[ch.cause || "all"];
+  return [
+    ["Will I need my own cash?", upfront],
+    ["What if I am dismissed for Cause?", cause + " Check the country schedule that applies to you."],
+    ["Who pays tax on my award?", ch.tax === "company"
+      ? "The group terms provide a tax gross-up. Check the tax clause and your country schedule for how it works."
+      : "Under the group terms you bear the tax. The company withholds where required. The timing depends on your award and circumstances."]
+  ];
 }
+
+const sectionLink = (id, label, cls = "") =>
+  `<a class="${cls}" href="${linkWith("explainer.html", { go: id })}" data-explainer-section="${id}">${esc(label)}</a>`;
 
 /* ---------- render ---------- */
 function render() {
   const { ch, given, total } = loadChoices();
   const award = awardForMarket(ch, state.view);
-  document.getElementById("head").innerHTML = siteHeader("explainer.html");
-  const full = {}; for (const m of Object.keys(JUR)) full[m] = assess(ch, m);
-  const clauses = CLAUSES.map(([id, title]) => ({ id, title, html: compose(ch)[id], num: title.split(".")[0], name: title.replace(/^\d+\.\s*/, "") }));
-  const countryOn = { fi: ch.gateFI === "yes", cn: ch.gateCN === "yes" };
+  const picker = `<label class="lbl2" for="explainer-market">Market</label><select id="explainer-market">${Object.entries(JUR).map(([id, name]) =>
+    `<option value="${id}"${state.view === id ? " selected" : ""}>${esc(name)}</option>`
+  ).join("")}</select>`;
+  document.getElementById("head").innerHTML = siteHeader("explainer.html", picker);
+  document.getElementById("explainer-market").onchange = e => { setParam("v", e.target.value); location.reload(); };
+  const text = compose(ch);
+  const clauses = CLAUSES.map(([id, title]) => ({ id, html: text[id], num: title.split(".")[0], name: title.replace(/^\d+\.\s*/, "") }));
 
   const hero = `
-    <section class="hero" id="top">
-      <div class="card big">
-        <div class="kicker">Start here</div>
-        <h1 class="page">How to read your equity plan</h1>
-        <p class="lead">A plain-English guide to the contract you built. For each clause: what it says, why it is there, and what it means for the employee and for the company.</p>
-        <div class="callout"><b>In plain English.</b> ${esc(award.needsUnitTerms ? "The PRC employer would pay cash-settled units. The China schedule still needs vesting, payment, expiry and leaver terms." : plainSummary(award))}</div>
+    <section class="explainer-overview" id="top" aria-labelledby="award-questions-title">
+      <h1 class="page" id="award-questions-title">Understand your award</h1>
+      <p class="lead">Start with what the plan offers, when you earn it and what happens if you leave.</p>
+      <div class="explainer-questions">
+        ${(award.needsUnitTerms ? [["What am I receiving?", "The PRC employer would pay cash-settled units. The China schedule still needs vesting, payment, expiry and leaver terms.", "c-cn", "China schedule"]] : employeeQuestions(award)).map(([question, answer, id, label]) => `<article class="card">
+          <h2>${esc(question)}</h2><p>${esc(answer)}</p>${sectionLink(id, label)}
+        </article>`).join("")}
       </div>
-      <div class="card"><h3 style="margin:0 0 10px;font-size:1rem">Quick glossary</h3><div class="gloss">${glossary(ch).map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")}</div></div>
+      <p class="explainer-source">This guide shows the draft for ${esc(JUR[state.view])}. Check the applicable schedule and Grant Notice.
+        ${given < total ? `The draft uses standard terms for ${total - given} unanswered choices.` : ""}
+        <a href="${pageHref("contract.html")}">Read the draft contract</a>.</p>
     </section>
-    ${sourceBanner(given, total)}`;
+    <section class="section faq explainer-reference" id="faq" aria-labelledby="more-answers-title">
+      <h2 id="more-answers-title">Cash, tax and dismissal</h2>
+      ${(award.needsUnitTerms ? [] : faq(award)).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}
+      <details id="glossary"><summary>Glossary</summary><dl class="explainer-glossary">${glossary(award).map(([term, meaning]) => `<div><dt>${esc(term)}</dt><dd>${esc(meaning)}</dd></div>`).join("")}</dl></details>
+    </section>`;
 
   const sections = clauses.map(c => {
     const b = boxesFor(c.id, ch), why = CLAUSE_WHY[c.id] || ["This clause is part of the contract you built."];
@@ -175,18 +222,27 @@ function render() {
   } else example += `<p class="muted">${sch.kind === "owned" ? "Bought shares are owned from the start, so there is no vesting schedule." : sch.kind === "unresolved" ? "The China schedule still needs vesting terms." : "Vesting follows milestones, so there is no time-based schedule to show."}</p>`;
   example += `</section>`;
 
-  const faqHtml = `<section class="section faq" id="faq"><div class="kicker">Employee view</div><h2>Quick answers</h2>${(award.needsUnitTerms ? [] : faq(award)).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}
-    <div class="footnote">This guide simplifies the contract for readability. If there is ever a conflict, the contract text and the relevant country schedule control. It is a draft for counsel review, not legal advice.</div></section>`;
-
-  document.getElementById("main").innerHTML = hero + sections + grantSection + example + faqHtml;
-  document.getElementById("nav").innerHTML = [["top", "Start here"]].concat(clauses.map(c => ["c-" + c.id, c.num + ". " + c.name]), [["grant-notice", "What you actually sign"], ["example", "Vesting example"], ["faq", "Quick answers"]]).map(([id, t]) => `<a class="nav" href="#${id}" data-id="${id}">${esc(t)}</a>`).join("");
-  bindSourceBanner();
-  // keep the builder's state in the URL when navigating in-page: use scrolling instead of changing the hash
-  document.querySelectorAll("a.nav").forEach(a => a.onclick = e => { e.preventDefault(); const el = document.getElementById(a.dataset.id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  const clauseGuide = `<section class="section explainer-reference" id="clauses"><h2>Read the plan clause by clause</h2>
+    <p class="muted">Review the wording, the reason for each clause and how the draft affects both sides.</p></section>`;
+  document.getElementById("main").innerHTML = hero + grantSection + example + clauseGuide + sections;
+  document.getElementById("nav").innerHTML = [
+    ["top", "Your award"], ["faq", "Cash, tax and dismissal"], ["grant-notice", "What you sign"], ["example", "Vesting example"]
+  ].map(([id, label]) => sectionLink(id, label, "nav")).join("") +
+    `<details class="explainer-clause-links"><summary>Clauses</summary>${clauses.map(c => sectionLink("c-" + c.id, c.num + ". " + c.name, "nav")).join("")}</details>`;
+  // Keep the plan in the fragment while jumping within the current page.
+  document.querySelectorAll("[data-explainer-section]").forEach(a => a.onclick = e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const target = document.getElementById(a.dataset.explainerSection);
+    if (!target) return;
+    e.preventDefault();
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "start" });
+  });
   const go = getParam("go", ""); if (go) { const t = document.getElementById(go); if (t) setTimeout(() => t.scrollIntoView({ block: "start" }), 50); }
   if ("IntersectionObserver" in window) {
     const links = [...document.querySelectorAll("a.nav")];
-    const io = new IntersectionObserver(es => { const v = es.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]; if (v) links.forEach(l => l.classList.toggle("active", l.dataset.id === v.target.id)); }, { rootMargin: "-20% 0px -65% 0px", threshold: [.1, .25, .5] });
+    const io = new IntersectionObserver(es => { const v = es.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]; if (v) links.forEach(l => l.classList.toggle("active", l.dataset.explainerSection === v.target.id)); }, { rootMargin: "-20% 0px -65% 0px", threshold: [.1, .25, .5] });
     document.querySelectorAll("#main > section, #main section.section").forEach(s => s.id && io.observe(s));
   }
 }
