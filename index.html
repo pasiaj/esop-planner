@@ -7,8 +7,7 @@
   <title>ESOP Planner | Hong Kong, China and Finland</title>
   <script>
     // The Builder formerly lived at this URL. Preserve saved plans sent there.
-    const entryParams = new URLSearchParams(location.search);
-    if (!entryParams.has("intro") && location.hash.includes("=")) {
+    if (!new URLSearchParams(location.search).has("intro") && location.hash.includes("=")) {
       location.replace("builder.html" + location.search + location.hash);
     }
   </script>
@@ -130,7 +129,7 @@
             <li>
               <a class="tool-link" href="outcome.html" data-plan-link>
                 <span class="tool-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="8" r="3"/><path d="M2.5 18v-.5a5 5 0 0 1 10 0v.5m2.5 1v-4h5v-4h2"/></svg></span>
-                <span><strong>Award example</strong><small>Show when an employee earns their award and what they might receive.</small></span>
+                <span><strong>How it applies to me</strong><small>See what your award means and try an example with your own numbers.</small></span>
                 <span class="tool-arrow" aria-hidden="true">→</span>
               </a>
             </li>
@@ -151,7 +150,7 @@
             <div><dt>Employee receives</dt><dd>A right to buy shares at a set price when the plan allows exercise.</dd></div>
             <div><dt>Company plans for</dt><dd>Potential dilution if it issues shares and how employees will settle the exercise price.</dd></div>
           </dl>
-          <a class="welcome-text-link" href="contract.html#instrument=options&amp;price=fmv">Read the options draft <span aria-hidden="true">→</span></a>
+          <a class="welcome-text-link" href="contract.html?example=1#instrument=options&amp;price=fmv">Read the options draft <span aria-hidden="true">→</span></a>
         </article>
         <article class="comparison-card">
           <h3>Cash units</h3>
@@ -159,7 +158,7 @@
             <div><dt>Employee receives</dt><dd>A cash payment tied to the increase in share value.</dd></div>
             <div><dt>Company plans for</dt><dd>Cash when the award comes due, including who funds the payout and how payroll handles it.</dd></div>
           </dl>
-          <a class="welcome-text-link" href="contract.html#instrument=units&amp;price=fmv">Read the cash-unit draft <span aria-hidden="true">→</span></a>
+          <a class="welcome-text-link" href="contract.html?example=1#instrument=units&amp;price=fmv">Read the cash-unit draft <span aria-hidden="true">→</span></a>
         </article>
       </div>
     </section>

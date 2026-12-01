@@ -5,6 +5,111 @@ const DEF = { hk: { units: 1000, gp: 78, xp: 312, sal: 1200000 }, fi: { units: 1
 const JOBS = [["stay", "I stay until the exit"], ["resign", "I resign"], ["redundant", "I am made redundant"], ["cause", "I am dismissed for serious misconduct (Cause)"], ["fraud", "I am dismissed for fraud or theft (Cause)"], ["death", "I die"]];
 let CH, GIVEN, TOTAL;
 
+/* ---------- the employee guide ---------- */
+function employeeQuestions(ch) {
+  const instrument = ch.instrument;
+  const award = {
+    options: "You receive options. Each gives you the right to buy a share at the exercise price.",
+    units: "You receive cash-settled units. The plan uses the share value to calculate what you may be paid.",
+    purchase: "You receive an offer to buy company shares at the subscription price.",
+    restricted: "You receive shares at no purchase price, subject to the plan’s vesting and forfeiture rules."
+  }[instrument];
+  const timing = {
+    exit: "at a liquidity event defined in the plan",
+    windows: "at a liquidity event defined in the plan or during a window the Board opens",
+    free: "once the award is earned, by written request"
+  }[ch.when || "windows"];
+  const realise = {
+    options: `You can exercise earned options ${timing}. Exercise and selling shares can happen at different times.`,
+    units: `Earned units are payable ${timing}, subject to the plan’s payment terms.`,
+    purchase: "You own the shares when you buy them. A sale follows the company’s transfer rules.",
+    restricted: "You can sell vested shares as the company’s transfer rules allow."
+  }[instrument];
+  const leaver = instrument === "purchase"
+    ? "Check the plan’s buy-back terms and the shareholders’ agreement for what happens to your shares."
+    : ch.keep === "buyback"
+      ? "If you leave for a reason other than Cause, the company buys back earned awards at fair value under the plan. Unearned awards lapse."
+      : "If you leave for a reason other than Cause, you keep what you earned. Unearned awards lapse.";
+  return [
+    ["What am I receiving?", award, "c-grant", "Awards and Grant Notices"],
+    ["When do I earn it?", vestPhrase(ch) + ".", "c-vest", "Vesting terms"],
+    ["When can I turn it into shares or cash?", realise, "c-pay", "Exercise or payment terms"],
+    ["What happens if I leave?", leaver, "c-leave", "Leaver terms"]
+  ];
+}
+function glossary(ch) {
+  const g = [];
+  const I = ch.instrument;
+  if (I === "options") g.push(["Option", "The right to buy one company share later at a fixed price (the exercise price)."]);
+  if (I === "units") g.push(["Unit", "A notional unit that tracks one company share. It can result in a cash payment calculated under the plan."]);
+  if (I === "purchase") g.push(["Subscription price", "The price you pay to buy a share, based on the share’s fair value on the subscription date."]);
+  if (I === "restricted") g.push(["Restricted share", "A share issued at no cost, subject to the plan’s vesting and forfeiture terms."]);
+  g.push(["Fair market value (FMV)", "The fair value of one share. The Board sets it in good faith on the advice of an independent valuer."]);
+  g.push(["Liquidity event", { sale_ipo: "A qualifying sale or merger, or an IPO or direct listing.", sale: "A qualifying sale or merger.", full: "A sale of all the shares to a single buyer." }[ch.exit || "sale_ipo"]]);
+  g.push(["Good leaver / bad leaver", "A good leaver is anyone who leaves for any reason except Cause. A bad leaver is someone whose employment ends for Cause."]);
+  g.push(["Cause", (ch.causedef || "list") === "list" ? "The plan lists reasons for dismissal, including fraud, theft and serious breach of confidentiality. Check the leaver clause and your country schedule for the full definition." : "Whatever the employment law of your country treats as grounds for dismissal without notice."]);
+  return g;
+}
+function faq(ch) {
+  const upfront = {
+    options: pricing(ch).zero ? "There is no exercise price. Tax may still be due."
+      : ch.paying === "cash" ? "You generally pay the exercise price when you exercise. Check the settlement clause for exceptions."
+      : "The plan covers the exercise price through settlement. Tax can still be due.",
+    units: "You do not pay an exercise price. Any strike value reduces the payout.",
+    purchase: "You pay the subscription price to buy the shares.",
+    restricted: "There is no purchase price. Tax may still arise on the shares."
+  }[ch.instrument];
+  const cause = ch.instrument === "purchase"
+    ? "For shares you bought, check the plan’s buy-back terms for the price and conditions."
+    : {
+      all: "Under the group terms, all awards lapse on dismissal for Cause.",
+      unearned: "Under the group terms, you keep earned awards and lose unearned awards.",
+      fraud: "Under the group terms, unearned awards lapse. Earned awards also lapse for fraud, theft or serious breach of confidentiality."
+    }[ch.cause || "all"];
+  return [
+    ["Will I need my own cash?", upfront],
+    ["What if I am dismissed for Cause?", cause + " Check the country schedule that applies to you."],
+    ["Who pays tax on my award?", ch.tax === "company"
+      ? "The group terms provide a tax gross-up. Check the tax clause and your country schedule for how it works."
+      : "Under the group terms you bear the tax. The company withholds where required. The timing depends on your award and circumstances."]
+  ];
+}
+
+function renderAwardGuide() {
+  const award = awardForMarket(CH, state.view);
+  const questions = award.needsUnitTerms
+    ? [["What am I receiving?", "The PRC employer would pay cash-settled units. The China schedule still needs vesting, payment, expiry and leaver terms.", "c-cn", "China schedule"]]
+    : employeeQuestions(award);
+  document.getElementById("award-guide").innerHTML = `
+    <div class="award-questions">
+      ${questions.map(([question, answer, go, label]) => `<section class="card">
+        <h2>${esc(question)}</h2><p>${esc(answer)}</p>
+        <a href="${linkWith("explainer.html", { go })}">${esc(label)}</a>
+      </section>`).join("")}
+    </div>
+    <p class="award-guide-source">Showing the draft for ${esc(JUR[state.view])}. Check your country schedule and Grant Notice.
+      ${GIVEN < TOTAL ? `The draft uses standard terms for ${TOTAL - GIVEN} unanswered choices.` : ""}
+      <a href="${pageHref("contract.html")}">Read the draft contract</a>.</p>
+    <section class="faq" id="faq" aria-labelledby="award-faq-title">
+      <h2 id="award-faq-title">${award.needsUnitTerms ? "Award glossary" : "Cash, tax and dismissal"}</h2>
+      ${award.needsUnitTerms ? "" : faq(award).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}
+      <details id="glossary"><summary>Glossary</summary><dl class="award-glossary">${glossary(award).map(([term, meaning]) => `<div><dt>${esc(term)}</dt><dd>${esc(meaning)}</dd></div>`).join("")}</dl></details>
+    </section>`;
+}
+
+function vestingTable(o) {
+  if (o.sched.kind !== "schedule") return "";
+  const points = [0, 12, 18, 24, 30, 36, 48].filter(m => m <= o.sched.months);
+  return `<details id="example" class="award-vesting-table"><summary>Vesting timeline as a table</summary>
+    <p class="muted small">Scheduled vesting if you stay through each date, using the award size in this example.</p>
+    <table class="t"><thead><tr><th scope="col">Service</th><th scope="col">Vested</th><th scope="col">Awards vested</th></tr></thead>
+    <tbody>${points.map(m => {
+      const fraction = vestedFraction(o.sched, m);
+      return `<tr><th scope="row">${m === 0 ? "Start" : m + " months"}</th><td>${Math.round(fraction * 1000) / 10}%</td><td>${Math.round(o.units * fraction).toLocaleString("en-US")}</td></tr>`;
+    }).join("")}</tbody></table>
+  </details>`;
+}
+
 const num = (k, d) => { const v = parseFloat(getParam(k, "")); return isFinite(v) ? v : d; };
 function inputs() {
   const c = state.view, d = DEF[c];
@@ -115,8 +220,6 @@ function stackBar(o) {
   return `<div class="stack" role="img" aria-label="Your units">${segs.map(([n, f, c]) => f > 0 ? `<i style="width:${f * 100}%;background:${c}" title="${n}"></i>` : "").join("")}</div>
     <div class="legendrow">${segs.filter(s => s[1] > 0).map(([n, f, c]) => `<span style="--c:${c}">${n}: ${Math.round(f * o.units).toLocaleString("en-US")} units (${pctOf(f, 1) * 1}%)</span>`).join("") || "<span style=\"--c:#aab2c4\">Nothing is earned yet</span>"}</div>`;
 }
-function hbar(label, v, max, color, text) { return `<div class="hbar"><span>${esc(label)}</span><span class="bar"><i style="width:${max > 0 ? Math.max(0, Math.min(100, v / max * 100)) : 0}%;background:${color}"></i></span><span class="n">${esc(text)}</span></div>`; }
-
 /* ---------- page ---------- */
 function paymentNote(c, ch, o) {
   const terms = { fi: ch.gateFI === "yes", cn: ch.gateCN === "yes" };
@@ -128,47 +231,106 @@ function paymentNote(c, ch, o) {
   }
   return "Paid by the Company. Hong Kong has no payroll withholding on this: you report it and pay the tax on your assessment, and the Company reports the gain on form IR56B.";
 }
+function assumptions(c, instrument, inp) {
+  const cur = TAXC[c].cur;
+  const award = { options: "Share options", units: "Cash units", purchase: "Purchased shares", restricted: "Restricted shares" }[instrument];
+  const event = JOBS.find(([id]) => id === inp.job)?.[1] || JOBS[0][1];
+  const rows = [
+    ["Market and award", `${JUR[c]} · ${award}`],
+    ["Award size", inp.units.toLocaleString("en-US")],
+    ["Share value at grant", money(cur, inp.gp)],
+    ["Share value at exit", money(cur, inp.xp)],
+    ["Annual salary", money(cur, inp.sal)],
+    ["Timing", `${event}${inp.job === "stay" ? "" : ` in month ${inp.lm}`}. Exit in month ${inp.xm}.`]
+  ];
+  return `<dl class="example-assumptions">${rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`;
+}
+
+function moneySummary(ch, c, o) {
+  const instrument = o.instrument;
+  const cur = TAXC[c].cur;
+  if (o.blocked) return '<p class="say warn">This calculator cannot estimate a payout for this award in the selected country. Review the country schedule and settlement terms.</p>';
+  if (instrument === "purchase" && ch.price === "discount") {
+    return '<p class="say warn">This calculator cannot estimate a discounted share purchase. It needs the actual subscription price.</p>';
+  }
+  if (o.expired) return '<p class="say warn">The award expires before the exit in this example.</p>';
+  if (o.gross <= 0 && !o.invested) return '<p>No payout in this example.</p>';
+
+  const companyTax = ch.tax === "company";
+  const cashExercise = instrument === "options" && ch.paying === "cash" && !o.paidAtLeave ? o.strike * o.kept * o.units : 0;
+  const rows = [[o.label + " before tax", o.gross]];
+  if (o.invested) rows.push(["Cash paid to buy shares", o.invested]);
+  if (cashExercise > 0) rows.push(["Exercise price if you pay cash", cashExercise]);
+  if (!companyTax) rows.push(["Estimated tax", o.tax], [o.invested ? "Net gain after estimated tax" : "Value after estimated tax", o.net]);
+
+  const when = o.paidAtLeave ? `This example assumes a buyback in month ${o.payMonth}.`
+    : `This example assumes ${instrument === "options" ? "exercise and sale" : instrument === "units" ? "settlement" : "a sale"} at the exit in month ${o.X}.`;
+  let settlement = "";
+  if (cashExercise > 0) {
+    settlement = " In this example you pay the exercise price in cash when you exercise, under Price and settlement. The option gain above already subtracts the exercise price.";
+  } else if (instrument === "options" && !o.paidAtLeave && o.strike > 0 && ch.paying !== "cash") {
+    settlement = " Price and settlement allows cashless exercise or net settlement. You do not fund the exercise price from personal cash.";
+  }
+  return `<dl class="example-money">${rows.map(([label, amount]) => `<div><dt>${esc(label)}</dt><dd>${esc(money(cur, amount))}</dd></div>`).join("")}</dl>
+    <p class="example-note">${esc(when + settlement)}</p>
+    ${companyTax ? '<p class="say warn">The contract provides for company-paid tax. This calculator cannot estimate the gross-up or the resulting take-home amount.</p>' : ""}`;
+}
+
 function renderResults() {
   const c = state.view, inp = inputs(), ch = CH, T = TAXC[c], o = compute(ch, c, inp), cur = T.cur;
-  const el = document.getElementById("results");
-  if (o.unmodelled) { el.innerHTML = `<div class="card res-card"><h2>Your award</h2><div class="say warn">${esc(o.notes[0])}</div></div>`; return; }
-  const earnedAtEnd = o.leaves ? o.vf : vestedFraction(o.sched, o.X);
-  const headline = o.expired ? "The award expires before the exit, so you receive nothing." : o.gross <= 0 && o.kept > 0 ? "The exit price is not above the price you pay, so the award is worth nothing." : "";
-  const where = o.paidAtLeave ? `Paid in month ${o.payMonth}, soon after you leave.` : o.kept > 0 && !o.expired ? `Paid at the exit, in month ${o.X} (year ${Math.round(o.X / 12 * 10) / 10}).` : "";
-  const clauseLinks = [["c-vest", "Vesting"], ["c-pay", "Exercise or payment"], ["c-leave", "Leaving the company"], ["c-tax", "Taxes"]].concat(ch.gateFI === "yes" && c === "fi" ? [["c-fi", "Finland schedule"]] : [], ch.gateCN === "yes" && c === "cn" ? [["c-cn", "China schedule"]] : []);
-  el.innerHTML = `
-    <div class="card res-card"><span class="tag">Your award</span><h2>Where your ${o.units.toLocaleString("en-US")} units stand</h2>
+  const instrument = o.instrument;
+  const award = awardForMarket(ch, c);
+  const clauseLinks = [["c-vest", "Vesting"], ["c-pay", "Exercise or payment"], ["c-settle", "Price and settlement"], ["c-leave", "Leaving the company"], ["c-tax", "Taxes"]].concat(ch.gateFI === "yes" && c === "fi" ? [["c-fi", "Finland schedule"]] : [], ch.gateCN === "yes" && c === "cn" ? [["c-cn", "China schedule"]] : []);
+  const earnedAtEnd = o.unmodelled ? 0 : o.leaves ? o.vf : vestedFraction(o.sched, o.X);
+  const modelNotes = o.staged
+    ? "This example uses three equal instalments and the same salary in each tax year."
+    : "This example puts the payout in one tax year on top of the stated salary and assumes no other income.";
+  const earlyExercise = c === "fi" && ch.gateFI === "yes" && ch.fiWindow === "yes" && instrument === "options";
+  const discount = !o.unmodelled && !o.blocked && award.price === "discount" && (instrument === "options" || instrument === "units");
+  const timingWarning = inp.job !== "stay" && inp.lm >= inp.xm
+    ? '<p class="say warn">The departure is at or after the assumed exit, so the example treats the employee as staying through the exit.</p>' : "";
+  document.getElementById("results").innerHTML = `
+    <section class="card res-card example-result" aria-labelledby="example-result-title">
+      <h2 id="example-result-title">Illustrative award value</h2>
+      <div class="example-result-grid">
+        <div>
+          ${o.unmodelled ? `<p class="say warn">${esc(o.notes[0])}</p>` : moneySummary(award, c, o)}
+          ${timingWarning}
+          ${earlyExercise ? '<p class="say warn">The Finland schedule allows early exercise. This example does not calculate the cash needed, tax timing or later sale proceeds for that path.</p>' : ""}
+          ${!o.unmodelled && !o.blocked && o.staged && ch.tax !== "company" ? `<div class="say">Illustrative instalments<div class="years">${o.staged.map(y => `<div class="yr"><b>Year ${y.year}</b>${money(cur, y.gross)} gross, ${money(cur, y.tax)} estimated tax</div>`).join("")}</div></div>` : ""}
+        </div>
+        <div class="example-basis">
+          <h3>Assumptions used</h3>
+          ${assumptions(c, instrument, inp)}
+          ${discount ? '<p class="example-note">This example assumes a 20% discount. Confirm the price in the Grant Notice.</p>' : ""}
+        </div>
+      </div>
+      ${!o.unmodelled && !o.blocked ? `<details class="example-limits"><summary>Tax and valuation assumptions</summary>
+        <p>${esc(T.note)} ${modelNotes} The calculator assumes the share value changes in a straight line between grant and exit. It leaves out other income, mobility, and tax arising at a separate exercise or sale.</p>
+        <p>${esc(paymentNote(c, ch, o))}</p>
+      </details>` : ""}
+    </section>
+    ${!o.unmodelled ? `<section class="card res-card" aria-labelledby="example-vesting-title"><h2 id="example-vesting-title">How the award vests</h2>
       ${timelineSvg(o)}
+      ${vestingTable(o)}
       <div class="kpis">
-        <div class="kpi"><b>Earned at ${o.leaves ? "leaving" : "the exit"}</b><span>${Math.round(earnedAtEnd * 1000) / 10}%</span><small>${Math.round(earnedAtEnd * o.units).toLocaleString("en-US")} units</small></div>
-        <div class="kpi"><b>You keep</b><span>${Math.round((o.expired ? 0 : o.kept) * o.units).toLocaleString("en-US")}</span><small>units that pay out</small></div>
-        <div class="kpi"><b>You lose</b><span>${Math.round((o.lostVested + o.lostUnvested + (o.expired ? o.kept : 0)) * o.units).toLocaleString("en-US")}</span><small>units</small></div>
+        <div class="kpi"><b>Earned at ${o.leaves ? "leaving" : "the exit"}</b><span>${Math.round(earnedAtEnd * 1000) / 10}%</span><small>${Math.round(earnedAtEnd * o.units).toLocaleString("en-US")} of ${o.units.toLocaleString("en-US")}</small></div>
+        <div class="kpi"><b>Kept</b><span>${Math.round((o.expired ? 0 : o.kept) * o.units).toLocaleString("en-US")}</span></div>
+        <div class="kpi"><b>Lost</b><span>${Math.round((o.lostVested + o.lostUnvested + (o.expired ? o.kept : 0)) * o.units).toLocaleString("en-US")}</span></div>
       </div>${stackBar(o)}
-      ${o.notes.map(n => `<div class="say">${esc(n)}</div>`).join("")}</div>
-    <div class="card res-card"><span class="tag teal">Your money</span><h2>What you take home (illustrative)</h2>
-      ${o.blocked ? `<div class="say bad">${esc(o.blocked)}</div>` : ""}
-      ${headline ? `<div class="say warn">${esc(headline)}</div>` : ""}
-      ${o.gross > 0 || o.invested > 0 ? `
-      ${o.invested ? hbar("You paid for shares", o.invested, Math.max(o.gross, o.invested), "#aab2c4", money(cur, o.invested)) : ""}
-      ${hbar(o.label + " before tax", o.gross, Math.max(o.gross, o.invested), "#2e9e5b", money(cur, o.gross))}
-      ${hbar("Income tax", o.tax, Math.max(o.gross, o.invested), "#d1303f", money(cur, o.tax))}
-      ${hbar(o.invested ? "Net gain" : "In your pocket", Math.max(0, o.net), Math.max(o.gross, o.invested), "#1f4fd8", money(cur, o.net))}
-      <p class="small muted" style="margin:6px 0 0">Tax is about ${Math.round(o.eff * 1000) / 10}% of the ${o.invested ? "gain" : "payout"}. ${where}</p>
-      ${o.staged ? `<div class="say">China staged payout: the payout is split over three tax years, which lowers the tax. <div class="years">${o.staged.map(y => `<div class="yr"><b>Year ${y.year}</b>${money(cur, y.gross)} paid, ${money(cur, y.tax)} tax</div>`).join("")}</div></div>` : ""}` : `<p class="muted">No payout in this case.</p>`}
-      <div class="say">${esc(paymentNote(c, ch, o))}</div>
-      <p class="small muted" style="margin:10px 0 0">${esc(T.note)} The figures assume the whole payout lands in one tax year on top of your salary, with no other income. The value between grant and exit is assumed to grow in a straight line. This is an illustration, not tax advice.</p></div>
-    <div class="card res-card"><span class="tag">The contract</span><h2>Which clauses decide this</h2>
+      ${o.notes.map(n => `<p class="example-note">${esc(n)}</p>`).join("")}</section>` : ""}
+    <section class="card res-card" aria-labelledby="example-clauses-title"><h2 id="example-clauses-title">Clauses that affect this outcome</h2>
       <ul class="clist">${clauseLinks.map(([id, t]) => `<li><a href="${linkWith("explainer.html", { go: id })}">${t}</a></li>`).join("")}</ul>
-      <p class="small muted">Open the <a href="${pageHref("explainer.html")}">Explainer</a> to read each clause with its reason, or the <a href="${pageHref("scenarios.html")}">Scenarios</a> page for other cases.</p></div>`;
+      <p class="small muted"><a href="${pageHref("scenarios.html")}">Review other scenarios</a></p></section>`;
 }
 
 function renderCtrl() {
   const c = state.view, inp = inputs(), T = TAXC[c];
   const jobs = JOBS.map(([k, t]) => `<option value="${k}" ${inp.job === k ? "selected" : ""}>${esc(t)}</option>`).join("");
   document.getElementById("ctrl").innerHTML = `
-    <h2 style="margin:0 0 4px;font-size:1.1rem">The employee</h2><div class="small muted">Change anything: the results update. Defaults are the research examples.</div>
-    <div class="two"><div><label for="u">Units</label><input id="u" type="number" min="1" step="100" value="${inp.units}"></div><div><label for="gp">Price at grant (${T.cur})</label><input id="gp" type="number" min="0" step="1" value="${inp.gp}"></div></div>
-    <div class="two"><div><label for="xp">Price at exit (${T.cur})</label><input id="xp" type="number" min="0" step="1" value="${inp.xp}"></div><div><label for="sal">Yearly salary (${T.cur})</label><input id="sal" type="number" min="0" step="1000" value="${inp.sal}"></div></div>
+    <h2>Adjust the example</h2><p class="small muted">Change an input to see the effect on the estimate.</p>
+    <div class="two"><div><label for="u">Award size</label><input id="u" type="number" min="1" step="100" value="${inp.units}"></div><div><label for="gp">Share value at grant (${T.cur})</label><input id="gp" type="number" min="0" step="1" value="${inp.gp}"></div></div>
+    <div class="two"><div><label for="xp">Share value at exit (${T.cur})</label><input id="xp" type="number" min="0" step="1" value="${inp.xp}"></div><div><label for="sal">Yearly salary (${T.cur})</label><input id="sal" type="number" min="0" step="1000" value="${inp.sal}"></div></div>
     <label for="job">What happens to my job</label><select id="job">${jobs}</select>
     <label for="lm">Month I leave <span class="val" id="lmv">${inp.lm}</span></label><input id="lm" type="range" min="1" max="120" value="${inp.lm}" ${inp.job === "stay" ? "disabled" : ""}>
     <label for="xm">Month of the exit <span class="val" id="xmv">${inp.xm}</span></label><input id="xm" type="range" min="6" max="132" value="${inp.xm}">
@@ -179,11 +341,19 @@ function renderCtrl() {
 function renderHead() {
   const sub = `<span class="lbl2">Country</span><div class="seg" role="group" aria-label="Country">${Object.keys(JUR).map(j => `<button type="button" data-j="${j}" aria-pressed="${j === state.view}">${JUR[j]}</button>`).join("")}</div>`;
   document.getElementById("head").innerHTML = siteHeader("outcome.html", sub);
+  renderAwardGuide();
   document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { state.view = b.dataset.j; for (const k of ["u", "gp", "xp", "sal"]) { const p = hashParams(); p.delete(k); history.replaceState(null, "", "#" + p.toString()); } setParam("v", state.view); renderHead(); renderCtrl(); renderResults(); });
 }
 function init() {
   const r = loadChoices(); CH = r.ch; GIVEN = r.given; TOTAL = r.total;
   document.getElementById("banner").innerHTML = sourceBanner(GIVEN, TOTAL);
   bindSourceBanner(); renderHead(); renderCtrl(); renderResults();
+  const go = getParam("go", "");
+  const target = ["faq", "glossary", "example", "award-calculator"].includes(go) &&
+    (document.getElementById(go) || document.getElementById("award-calculator"));
+  if (target) {
+    if (target.tagName === "DETAILS") target.open = true;
+    target.scrollIntoView({ block: "start" });
+  }
 }
-init();
+if (typeof document !== "undefined" && document.getElementById("results")) init();

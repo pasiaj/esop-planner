@@ -9,10 +9,10 @@ const PAGES = [
   ["scenarios.html", "Scenarios"],
   ["operations.html", "Running the plan"],
   ["explainer.html", "Explainer"],
-  ["outcome.html", "Award example"],
+  ["outcome.html", "How it applies to me"],
 ];
-// Some page-local links still use the former Builder filename.
-const pageHref = file => (file === "index.html" ? "builder.html" : file) + (location.hash || "");
+// Leaving a sample opens the working draft again.
+const pageHref = file => file + (isExampleDraft() ? "" : location.hash || "");
 function siteHeader(active, sub) {
   return `<header class="site"><div class="site-in">
     <span class="logo">${nameParam("co") ? esc(nameParam("co")) + " · " : ""}ESOP tool</span>

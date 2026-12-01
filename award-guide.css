@@ -1,0 +1,19 @@
+.award-questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.award-questions .card { display: flex; flex-direction: column; background: var(--panel); }
+.award-questions h2 { margin: 0; font-size: 1.1rem; }
+.award-questions p { margin: 6px 0 10px; }
+.award-questions a { align-self: flex-start; margin-top: auto; font-weight: 650; }
+.award-guide-source { color: var(--muted); }
+#award-guide .faq { max-width: 52rem; }
+#award-guide .faq h2, #award-calculator { font-size: clamp(1.35rem, 2.5vw, 1.7rem); }
+#award-calculator { margin: 32px 0 10px; }
+#award-calculator, #award-guide .faq, #glossary, #example { scroll-margin-top: 9rem; }
+.award-glossary { margin: 8px 0 0; }
+.award-glossary > div + div { margin-top: 10px; }
+.award-glossary dt { font-weight: 650; }
+.award-glossary dd { margin: 0; }
+.award-vesting-table { margin: 12px 0; }
+.award-vesting-table summary { cursor: pointer; font-weight: 650; }
+@media (max-width: 640px) {
+  .award-questions { grid-template-columns: minmax(0, 1fr); }
+}

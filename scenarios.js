@@ -1,7 +1,7 @@
 "use strict";
 /* Scenario tool: typical events, and how the contract handles each one, from the employee's or the employer's side. */
 
-let PLAN, CH, VIEW = "employee";
+let PLAN, CH, VIEW = "both";
 const pc = f => Math.round(f * 1000) / 10 + "%";
 const mo = m => m === 1 ? "1 month" : m < 24 ? m + " months" : (m % 12 ? (Math.round(m / 12 * 10) / 10) : m / 12) + " years";
 const A = () => CH.instrument === "options" ? "options" : CH.instrument === "units" ? "units" : CH.instrument === "purchase" ? "shares" : "restricted shares";
@@ -16,6 +16,57 @@ function levelFor(c, ids) {
   return "good";
 }
 const bump = (lvl, to) => (["good", "watch", "gap"].indexOf(to) > ["good", "watch", "gap"].indexOf(lvl) ? to : lvl);
+
+function deferredSale(c) {
+  if (CH.needsUnitTerms) return { level: "gap",
+    emp: ["The China schedule gives you cash units. The draft still needs terms for vesting, payment timing, expiry and what happens when you leave."],
+    co: ["Complete the China unit terms before making grants."],
+    ids: ["cnUnits"] };
+
+  if (CH.instrument === "units") {
+    if (c === "cn" && CH.gateCN === "yes" && CH.cnStaged === "yes") return { level: "good",
+      emp: ["Your payout follows the schedule and proportions of what shareholders receive, including escrow, earn-out and deferred consideration. It may span up to three calendar years and must be paid in full within 36 months after the Liquidity Event."],
+      co: ["Set the payment schedule and proportions for all holders at or before the Liquidity Event. Fill in the interest rate on deferred instalments, which is paid through payroll."],
+      ids: ["exit", "cnStaged"] };
+    if (CH.timing === "proportional") return { level: "good",
+      emp: ["If shareholders are paid in instalments or part of the price is held back in escrow or as an earn-out, you are paid in the same instalments and on the same conditions."],
+      co: ["Use the shareholders' payment schedule and conditions to calculate each instalment."],
+      ids: ["exit", "timing"] };
+    if (CH.timing === "lump") return { level: "watch",
+      emp: ["The Company pays the amount in one payment within 30 days after the Liquidity Event or the Participant's request, whichever is later."],
+      co: ["Check how the company will fund the single payment if sale proceeds are still outstanding when it comes due."],
+      ids: ["exit", "timing"] };
+    return { level: "watch",
+      emp: ["The China schedule gives you cash units and applies the plan's exit treatment to them. It does not set an instalment schedule."],
+      co: ["Confirm in the deal terms when the China cash units will be paid if sale proceeds come in stages."],
+      ids: ["exit", "cnUnits", "exittreat"] };
+  }
+
+  if (CH.instrument === "purchase") return { level: "watch",
+    emp: ["You become a shareholder when you subscribe. You may sell only as the articles and any shareholders' agreement allow."],
+    co: ["Check the articles, shareholders' agreement and sale documents for the terms of any deferred payment."],
+    ids: ["instrument", "sharesterms"] };
+
+  const trigger = {
+    sale_ipo: "The draft counts a sale of more than half the shares as a Liquidity Event. A qualifying asset sale, merger or listing can also count.",
+    sale: "The draft counts a sale of more than half the shares as a Liquidity Event. A qualifying asset sale or merger can also count.",
+    full: "The sale counts as a Liquidity Event only if one buyer buys all the shares."
+  }[CH.exit];
+  const treatment = CH.exittreat;
+  if (treatment === "assume") return { level: "watch",
+    emp: [trigger, "At a Liquidity Event, the buyer must assume your award or replace it with one of equal value and vesting terms. If it does neither, unearned awards vest in full just before the exit, and vested awards are paid at the shareholder price per share less any price payable on the award. The draft gives no instalment dates for this payout."],
+    co: ["If the buyer will neither assume nor replace awards, confirm when each payment is due."],
+    ids: ["exit", "exittreat"] };
+
+  const action = CH.instrument === "restricted" ? "sold with the other shares" : "exercised";
+  const emp = [trigger, `At a Liquidity Event, the Board can arrange for the buyer to assume or replace your award, or arrange a cash-out. If your award is vested and none of these happens, it may be ${action} before closing.`];
+  if (treatment !== "board") emp.push("A cash-out must pay at least the shareholder price per share less any price payable on the award. The draft requires treatment no worse than for ordinary shareholders and comparable participants.");
+  if (treatment === "double") emp.push("If you are dismissed without Cause within 12 months after the exit following an assumption or replacement, your unearned awards vest in full on dismissal.");
+  emp.push("The draft gives no instalment dates for a cash-out under this clause.");
+  return { level: "watch", emp,
+    co: ["Confirm the award treatment and any payment dates in the sale documents."],
+    ids: ["exit", "exittreat"] };
+}
 
 /* Each scenario: id, title, story (one plain sentence), countries (null = all), run(c) -> { level, emp:[...], co:[...], ids:[decision ids] } */
 const SCENARIOS = [
@@ -52,6 +103,7 @@ const SCENARIOS = [
         emp: [`A sale counts as an exit, so the earned part of your ${A()} pays out from the sale proceeds${CH.instrument === "units" ? " in cash" : ""}.`, { continue: "What you have not yet earned keeps vesting on the same schedule, so you have to stay with the buyer to finish earning it.", accelerate: "Everything vests at the exit, so you are paid for the whole award.", board: "What happens to the unearned part is decided by the Board at the time, so it is uncertain until the deal." }[u], (CH.exit || "sale_ipo") === "full" ? "Only a sale of all the shares counts, so a partial sale pays nothing." : ""].filter(Boolean),
         co: [{ continue: "Buyers usually like this: staff stay committed after the deal.", accelerate: "Buyers may dislike it: employees can leave right after being paid.", board: "Flexible to negotiate with the buyer, but employees may feel the terms are not fixed." }[u], "The contract does not yet say whether the buyer must take over the awards or what happens if it will not."], ids: ["unearned", "exit"] };
     } },
+  { id: "sale_deferred", title: "A sale pays out in instalments", story: "A buyer pays part of the price at closing and plans to pay the rest later.", ids: [], run: deferredSale },
   { id: "ipo", title: "The company lists on a stock exchange", story: "The company goes public.", ids: ["exit"],
     run(c) {
       const counts = (CH.exit || "sale_ipo") === "sale_ipo";
@@ -131,39 +183,70 @@ const SCENARIOS = [
 
 /* ---------- rendering ---------- */
 const LEVEL = { good: "Handled clearly", watch: "Watch", gap: "Gap or risk" };
+const FIRST_CASES = ["resign2", "sale_deferred", "noexit"];
+
 function applicable(s, c) { return !s.countries || s.countries.includes(c); }
-function card(s, c) {
-  const r = s.run(c), facts = (FACTS[s.id] || {})[c];
-  const lines = VIEW === "employee" ? r.emp : r.co;
-  return `<article class="card sc"><div class="sc-h"><h3>${esc(s.title)}</h3><span class="chip ${r.level}">${LEVEL[r.level]}</span></div>
-    <p class="muted" style="margin:2px 0 8px"><b>What happens.</b> ${esc(s.story)}</p>
-    <div class="sc-b"><span class="lbl2">${VIEW === "employee" ? "For the employee" : "For the employer"}: how your contract handles it</span><ul>${lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>
-    ${facts ? `<div class="sc-f"><b>${JUR[c]} note.</b> ${esc(facts[0])}<span class="src">Source: ${esc(facts[1])}</span></div>` : ""}</article>`;
+
+function clauseLinks(ids) {
+  const relevant = new Set(ids.flatMap(id => byId(id)?.by || []));
+  return CLAUSES.filter(([id]) => relevant.has(id)).map(([id, title]) =>
+    `<a href="${linkWith("explainer.html", { go: "c-" + id })}">${esc(title)}</a>`).join("");
 }
+
+function viewpoint(title, lines) {
+  return `<div class="sc-b"><h4>${title}</h4><ul>${lines.map(line => `<li>${esc(line)}</li>`).join("")}</ul></div>`;
+}
+
+function card(s, r, c) {
+  const facts = (FACTS[s.id] || {})[c];
+  const clauses = clauseLinks([...s.ids, ...r.ids]);
+  return `<article class="card sc"><div class="sc-h"><h3>${esc(s.title)}</h3><span class="chip ${r.level}">${LEVEL[r.level]}</span></div>
+    <p class="muted sc-story">${esc(s.story)}</p>
+    <div class="sc-views">
+      ${VIEW !== "employer" ? viewpoint("For the employee", r.emp) : ""}
+      ${VIEW !== "employee" ? viewpoint("For the company", r.co) : ""}
+    </div>
+    ${clauses ? `<div class="sc-clauses"><b>Clauses to review</b><div>${clauses}</div></div>` : ""}
+    ${facts ? `<details class="sc-f"><summary>${JUR[c]} research note</summary><p>${esc(facts[0])}</p><small class="src">${esc(facts[1])}</small></details>` : ""}</article>`;
+}
+
 function render() {
   const c = state.view;
   if (CH.needsUnitTerms) {
-    document.getElementById("summary").textContent = "The China schedule needs vesting, payment, expiry and leaver terms before these scenarios can be applied.";
-    document.getElementById("list").innerHTML = "";
+    document.getElementById("summary").textContent = "Some scenarios are unavailable because the China cash-unit terms are incomplete.";
+    const sale = SCENARIOS.find(s => s.id === "sale_deferred");
+    document.getElementById("list").innerHTML = card(sale, sale.run(c), c);
     return;
   }
-  const list = SCENARIOS.filter(s => applicable(s, c)), general = list.filter(s => !s.countries), special = list.filter(s => s.countries);
-  const counts = { good: 0, watch: 0, gap: 0 }; list.forEach(s => counts[s.run(c).level]++);
-  document.getElementById("summary").innerHTML = `<div class="card sum"><b>${list.length} scenarios for ${JUR[c]}, from the ${VIEW === "employee" ? "employee's" : "employer's"} side.</b>
-    <span class="chip good">${counts.good} handled clearly</span> <span class="chip watch">${counts.watch} to watch</span> <span class="chip gap">${counts.gap} gap or risk</span>
-    <span class="small muted">The label says how well the contract deals with the case, not whether the outcome is good for the person.</span></div>`;
-  document.getElementById("list").innerHTML = `<h2 class="grp">Things that can happen to anyone</h2><div class="sc-grid">${general.map(s => card(s, c)).join("")}</div>
-    ${special.length ? `<h2 class="grp">Specific to ${JUR[c]}</h2><div class="sc-grid">${special.map(s => card(s, c)).join("")}</div>` : ""}`;
+  const entries = SCENARIOS.filter(s => applicable(s, c)).map(s => ({ s, result: s.run(c) }));
+  const counts = { good: 0, watch: 0, gap: 0 };
+  entries.forEach(({ result }) => counts[result.level]++);
+  const first = entries.filter(({ s }) => FIRST_CASES.includes(s.id));
+  const other = entries.filter(({ s }) => !s.countries && !FIRST_CASES.includes(s.id));
+  const country = entries.filter(({ s }) => s.countries);
+  const section = (title, items) => items.length
+    ? `<section class="sc-section"><h2 class="grp">${title}</h2><div class="sc-grid">${items.map(({ s, result }) => card(s, result, c)).join("")}</div></section>`
+    : "";
+  document.getElementById("summary").innerHTML = `<div class="card sum">
+    <b>${entries.length} scenarios for ${JUR[c]}</b>
+    <span class="chip good">${counts.good} handled clearly</span>
+    <span class="chip watch">${counts.watch} to watch</span>
+    <span class="chip gap">${counts.gap} gap or risk</span>
+    <span class="small muted">Labels describe how clearly the draft handles each case.</span></div>`;
+  document.getElementById("list").innerHTML =
+    section("Start with these cases", first) + section("Other scenarios", other) + section(`Specific to ${JUR[c]}`, country);
 }
 function head() {
-  const sub = `<span class="lbl2">Viewpoint</span><div class="seg" role="group" aria-label="Viewpoint"><button type="button" data-p="employee" aria-pressed="${VIEW === "employee"}">Employee</button><button type="button" data-p="employer" aria-pressed="${VIEW === "employer"}">Employer</button></div>
+  const sub = `<span class="lbl2">Viewpoint</span><div class="seg" role="group" aria-label="Viewpoint"><button type="button" data-p="both" aria-pressed="${VIEW === "both"}">Both</button><button type="button" data-p="employee" aria-pressed="${VIEW === "employee"}">Employee</button><button type="button" data-p="employer" aria-pressed="${VIEW === "employer"}">Employer</button></div>
     <span class="lbl2" style="margin-left:10px">Country</span><div class="seg" role="group" aria-label="Country">${Object.keys(JUR).map(j => `<button type="button" data-j="${j}" aria-pressed="${j === state.view}">${JUR[j]}</button>`).join("")}</div>`;
   document.getElementById("head").innerHTML = siteHeader("scenarios.html", sub);
   document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { VIEW = b.dataset.p; setParam("p", VIEW); head(); render(); });
   document.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { state.view = b.dataset.j; CH = awardForMarket(PLAN, state.view); setParam("v", state.view); head(); render(); });
 }
 function init() {
-  const r = loadChoices(); PLAN = r.ch; CH = awardForMarket(PLAN, state.view); VIEW = getParam("p", "employee") === "employer" ? "employer" : "employee";
+  const r = loadChoices(); PLAN = r.ch; CH = awardForMarket(PLAN, state.view);
+  const view = getParam("p", new URLSearchParams(location.search).get("p"));
+  VIEW = ["employee", "employer"].includes(view) ? view : "both";
   document.getElementById("banner").innerHTML = sourceBanner(r.given, r.total); bindSourceBanner(); head(); render();
 }
 init();
