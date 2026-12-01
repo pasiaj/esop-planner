@@ -1,7 +1,7 @@
 "use strict";
 /* Scenario tool: typical events, and how the contract handles each one, from the employee's or the employer's side. */
 
-let CH, VIEW = "employee";
+let PLAN, CH, VIEW = "employee";
 const pc = f => Math.round(f * 1000) / 10 + "%";
 const mo = m => m === 1 ? "1 month" : m < 24 ? m + " months" : (m % 12 ? (Math.round(m / 12 * 10) / 10) : m / 12) + " years";
 const A = () => CH.instrument === "options" ? "options" : CH.instrument === "units" ? "units" : CH.instrument === "purchase" ? "shares" : "restricted shares";
@@ -10,7 +10,7 @@ const hasWindows = () => (CH.when || "windows") !== "exit";
 
 /* Worst remaining risk (after country terms) among the given decisions, for the chosen country, as a scenario level. */
 function levelFor(c, ids) {
-  const items = assess(CH, c).items.filter(x => ids.includes(x.id));
+  const items = assess(PLAN, c).items.filter(x => ids.includes(x.id));
   if (items.some(x => x.r === "high")) return "gap";
   if (items.some(x => x.r === "medium")) return "watch";
   return "good";
@@ -142,6 +142,11 @@ function card(s, c) {
 }
 function render() {
   const c = state.view;
+  if (CH.needsUnitTerms) {
+    document.getElementById("summary").textContent = "The China schedule needs vesting, payment, expiry and leaver terms before these scenarios can be applied.";
+    document.getElementById("list").innerHTML = "";
+    return;
+  }
   const list = SCENARIOS.filter(s => applicable(s, c)), general = list.filter(s => !s.countries), special = list.filter(s => s.countries);
   const counts = { good: 0, watch: 0, gap: 0 }; list.forEach(s => counts[s.run(c).level]++);
   document.getElementById("summary").innerHTML = `<div class="card sum"><b>${list.length} scenarios for ${JUR[c]}, from the ${VIEW === "employee" ? "employee's" : "employer's"} side.</b>
@@ -155,10 +160,10 @@ function head() {
     <span class="lbl2" style="margin-left:10px">Country</span><div class="seg" role="group" aria-label="Country">${Object.keys(JUR).map(j => `<button type="button" data-j="${j}" aria-pressed="${j === state.view}">${JUR[j]}</button>`).join("")}</div>`;
   document.getElementById("head").innerHTML = siteHeader("scenarios.html", sub);
   document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { VIEW = b.dataset.p; setParam("p", VIEW); head(); render(); });
-  document.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { state.view = b.dataset.j; setParam("v", state.view); head(); render(); });
+  document.querySelectorAll("[data-j]").forEach(b => b.onclick = () => { state.view = b.dataset.j; CH = awardForMarket(PLAN, state.view); setParam("v", state.view); head(); render(); });
 }
 function init() {
-  const r = loadChoices(); CH = r.ch; VIEW = getParam("p", "employee") === "employer" ? "employer" : "employee";
+  const r = loadChoices(); PLAN = r.ch; CH = awardForMarket(PLAN, state.view); VIEW = getParam("p", "employee") === "employer" ? "employer" : "employee";
   document.getElementById("banner").innerHTML = sourceBanner(r.given, r.total); bindSourceBanner(); head(); render();
 }
 init();

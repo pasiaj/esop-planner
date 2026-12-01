@@ -27,7 +27,7 @@ const CNAME = { hk: "Hong Kong", fi: "Finland", cn: "China" };
 
 function applicable() {
   const s = staffSel();
-  return OPS.filter(a => (!a.c || s.includes(a.c)) && (!a.test || a.test(CH)));
+  return OPS.filter(a => (!a.c || s.includes(a.c)) && (!a.test || a.test(a.c === "cn" ? awardForMarket(CH, a.c) : CH)));
 }
 function decisionLinks(ids) {
   return (ids || []).map(id => { const d = byId(id); if (!d) return ""; const n = DECISIONS.indexOf(d) + 1; const o = CH[id] !== undefined ? d.opts[CH[id]] : null; return `<a href="${pageHref("index.html")}" title="Open the builder">Decision ${n}${o ? ": " + esc(o.label) : ""}</a>`; }).filter(Boolean).join(" · ");

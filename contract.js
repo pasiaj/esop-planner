@@ -4,6 +4,14 @@ const strip2 = h => { const d = document.createElement("div"); d.innerHTML = h.r
 function init() {
   const r = loadChoices(), ch = r.ch, t = compose(ch);
   document.getElementById("head").innerHTML = siteHeader("contract.html");
+  const market = document.getElementById("notice-market");
+  market.innerHTML = Object.entries(JUR).map(([id, name]) =>
+    `<option value="${id}"${state.view === id ? " selected" : ""}>${esc(name)}</option>`
+  ).join("");
+  market.onchange = () => {
+    setParam("v", market.value);
+    init();
+  };
   document.getElementById("ctnote").textContent = `${r.given} of ${r.total} choices made in the builder; the rest use the standard answer. Draft, not legal advice.`;
   const rows = CLAUSES.map(([id, title]) => ({ title, html: t[id] }));
   document.getElementById("contract").innerHTML =
