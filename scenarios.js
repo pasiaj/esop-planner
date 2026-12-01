@@ -17,6 +17,57 @@ function levelFor(c, ids) {
 }
 const bump = (lvl, to) => (["good", "watch", "gap"].indexOf(to) > ["good", "watch", "gap"].indexOf(lvl) ? to : lvl);
 
+function deferredSale(c) {
+  if (CH.needsUnitTerms) return { level: "gap",
+    emp: ["The China schedule gives you cash units. The draft still needs terms for vesting, payment timing, expiry and what happens when you leave."],
+    co: ["Complete the China unit terms before making grants."],
+    ids: ["cnUnits"] };
+
+  if (CH.instrument === "units") {
+    if (c === "cn" && CH.gateCN === "yes" && CH.cnStaged === "yes") return { level: "good",
+      emp: ["Your payout follows the schedule and proportions of what shareholders receive, including escrow, earn-out and deferred consideration. It may span up to three calendar years and must be paid in full within 36 months after the Liquidity Event."],
+      co: ["Set the payment schedule and proportions for all holders at or before the Liquidity Event. Fill in the interest rate on deferred instalments, which is paid through payroll."],
+      ids: ["exit", "cnStaged"] };
+    if (CH.timing === "proportional") return { level: "good",
+      emp: ["If shareholders are paid in instalments or part of the price is held back in escrow or as an earn-out, you are paid in the same instalments and on the same conditions."],
+      co: ["Use the shareholders' payment schedule and conditions to calculate each instalment."],
+      ids: ["exit", "timing"] };
+    if (CH.timing === "lump") return { level: "watch",
+      emp: ["The Company pays the amount in one payment within 30 days after the Liquidity Event or the Participant's request, whichever is later."],
+      co: ["Check how the company will fund the single payment if sale proceeds are still outstanding when it comes due."],
+      ids: ["exit", "timing"] };
+    return { level: "watch",
+      emp: ["The China schedule gives you cash units and applies the plan's exit treatment to them. It does not set an instalment schedule."],
+      co: ["Confirm in the deal terms when the China cash units will be paid if sale proceeds come in stages."],
+      ids: ["exit", "cnUnits", "exittreat"] };
+  }
+
+  if (CH.instrument === "purchase") return { level: "watch",
+    emp: ["You become a shareholder when you subscribe. You may sell only as the articles and any shareholders' agreement allow."],
+    co: ["Check the articles, shareholders' agreement and sale documents for the terms of any deferred payment."],
+    ids: ["instrument", "sharesterms"] };
+
+  const trigger = {
+    sale_ipo: "The draft counts a sale of more than half the shares as a Liquidity Event. A qualifying asset sale, merger or listing can also count.",
+    sale: "The draft counts a sale of more than half the shares as a Liquidity Event. A qualifying asset sale or merger can also count.",
+    full: "The sale counts as a Liquidity Event only if one buyer buys all the shares."
+  }[CH.exit];
+  const treatment = CH.exittreat;
+  if (treatment === "assume") return { level: "watch",
+    emp: [trigger, "At a Liquidity Event, the buyer must assume your award or replace it with one of equal value and vesting terms. If it does neither, unearned awards vest in full just before the exit, and vested awards are paid at the shareholder price per share less any price payable on the award. The draft gives no instalment dates for this payout."],
+    co: ["If the buyer will neither assume nor replace awards, confirm when each payment is due."],
+    ids: ["exit", "exittreat"] };
+
+  const action = CH.instrument === "restricted" ? "sold with the other shares" : "exercised";
+  const emp = [trigger, `At a Liquidity Event, the Board can arrange for the buyer to assume or replace your award, or arrange a cash-out. If your award is vested and none of these happens, it may be ${action} before closing.`];
+  if (treatment !== "board") emp.push("A cash-out must pay at least the shareholder price per share less any price payable on the award. The draft requires treatment no worse than for ordinary shareholders and comparable participants.");
+  if (treatment === "double") emp.push("If you are dismissed without Cause within 12 months after the exit following an assumption or replacement, your unearned awards vest in full on dismissal.");
+  emp.push("The draft gives no instalment dates for a cash-out under this clause.");
+  return { level: "watch", emp,
+    co: ["Confirm the award treatment and any payment dates in the sale documents."],
+    ids: ["exit", "exittreat"] };
+}
+
 /* Each scenario: id, title, story (one plain sentence), countries (null = all), run(c) -> { level, emp:[...], co:[...], ids:[decision ids] } */
 const SCENARIOS = [
   { id: "resign2", title: "Leaves after two years", story: "A good performer resigns after 24 months to take another job.", ids: ["keep", "vlen", "cliff", "vfreq"],
@@ -52,27 +103,7 @@ const SCENARIOS = [
         emp: [`A sale counts as an exit, so the earned part of your ${A()} pays out from the sale proceeds${CH.instrument === "units" ? " in cash" : ""}.`, { continue: "What you have not yet earned keeps vesting on the same schedule, so you have to stay with the buyer to finish earning it.", accelerate: "Everything vests at the exit, so you are paid for the whole award.", board: "What happens to the unearned part is decided by the Board at the time, so it is uncertain until the deal." }[u], (CH.exit || "sale_ipo") === "full" ? "Only a sale of all the shares counts, so a partial sale pays nothing." : ""].filter(Boolean),
         co: [{ continue: "Buyers usually like this: staff stay committed after the deal.", accelerate: "Buyers may dislike it: employees can leave right after being paid.", board: "Flexible to negotiate with the buyer, but employees may feel the terms are not fixed." }[u], "The contract does not yet say whether the buyer must take over the awards or what happens if it will not."], ids: ["unearned", "exit"] };
     } },
-  { id: "sale_deferred", title: "A sale pays out in instalments", story: "A deal counts as a Liquidity Event. Part of the price goes to shareholders later.", ids: ["exit", "exittreat", "timing"],
-    run(c) {
-      const chinaSchedule = c === "cn" && CH.gateCN === "yes";
-      const usesUnits = CH.instrument === "units" || (chinaSchedule && CH.cnUnits === "yes");
-      if (usesUnits) {
-        const staged = chinaSchedule && CH.cnStaged === "yes";
-        if (!staged && !CH.timing) return { level: "watch",
-          emp: ["The country schedule provides for a cash award. Check how the schedule and deal terms handle later payments and holdbacks."],
-          co: ["Set the payment timing explicitly for these holders before agreeing the sale terms."],
-          ids: ["cnUnits", "exittreat"] };
-        const proportional = staged || CH.timing === "proportional";
-        return { level: "watch",
-          emp: [proportional ? "The cash payout follows the shareholders’ instalments and conditions. Part of the award may be paid later or depend on a condition in the sale agreement." : "The plan calls for one cash payment within 30 days after the Liquidity Event or your request, whichever is later.", staged ? "The China schedule allows payment across up to three calendar years and sets a 36-month limit." : ""].filter(Boolean),
-          co: [proportional ? "Agree how the payout will follow each instalment and who will track any escrow or earn-out." : "Plan how to fund the single payout while part of the sale proceeds is still outstanding."],
-          ids: staged ? ["cnStaged"] : ["timing"] };
-      }
-      return { level: "watch",
-        emp: ["What you receive depends on how your shares or awards are handled in the sale. Check the exit treatment and the sale terms before assuming you will receive the whole value at closing."],
-        co: ["Settle the timing in the deal documents, including how any later payments or holdbacks apply to participants."],
-        ids: ["exit", "exittreat"] };
-    } },
+  { id: "sale_deferred", title: "A sale pays out in instalments", story: "A buyer pays part of the price at closing and plans to pay the rest later.", ids: [], run: deferredSale },
   { id: "ipo", title: "The company lists on a stock exchange", story: "The company goes public.", ids: ["exit"],
     run(c) {
       const counts = (CH.exit || "sale_ipo") === "sale_ipo";
@@ -182,8 +213,9 @@ function card(s, r, c) {
 function render() {
   const c = state.view;
   if (CH.needsUnitTerms) {
-    document.getElementById("summary").textContent = "The China schedule needs vesting, payment, expiry and leaver terms before these scenarios can be applied.";
-    document.getElementById("list").innerHTML = "";
+    document.getElementById("summary").textContent = "Some scenarios are unavailable because the China cash-unit terms are incomplete.";
+    const sale = SCENARIOS.find(s => s.id === "sale_deferred");
+    document.getElementById("list").innerHTML = card(sale, sale.run(c), c);
     return;
   }
   const entries = SCENARIOS.filter(s => applicable(s, c)).map(s => ({ s, result: s.run(c) }));
@@ -213,7 +245,7 @@ function head() {
 }
 function init() {
   const r = loadChoices(); PLAN = r.ch; CH = awardForMarket(PLAN, state.view);
-  const view = getParam("p", "both");
+  const view = getParam("p", new URLSearchParams(location.search).get("p"));
   VIEW = ["employee", "employer"].includes(view) ? view : "both";
   document.getElementById("banner").innerHTML = sourceBanner(r.given, r.total); bindSourceBanner(); head(); render();
 }
