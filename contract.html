@@ -10,6 +10,8 @@
 .contract [id] { scroll-margin-top:70px; }
 .ct-divider { border:0; border-top:4px solid #cfd5e1; margin:44px -34px 28px; }   /* screen only: where the plan ends and the notices begin */
 .ct-divider.minor { border-top-width:1px; margin-top:32px; }
+.contract .ctc p.cs { margin:0 0 .9em; }
+.contract .ctc p.cs.item { padding-left:2.2em; text-indent:-2.2em; }
 .contract .gn-t { display:none; }   /* the section heading already names the notice */
 .ctc { border-right:5px solid transparent; padding-right:14px; margin-right:-19px; }
 .ctc.standard { border-right-color:#d5dae4; }
@@ -28,6 +30,11 @@
   .contract { border:0; padding:0; max-width:none; margin:0; }
   .contract h2.part2 { break-before:page; border:0; padding-top:0; margin-top:0; }
   .contract .ctc { break-inside:avoid; border-right:0; padding-right:0; margin-right:0; }
+  /* the plan prints a little smaller */
+  #plan-rules { font-size:10pt; line-height:1.35; }
+  #plan-rules h1 { font-size:15pt; }
+  .contract .ctc h3 { font-size:10.5pt; margin:11px 0 2px; }
+  .contract .ctc p.cs { margin:0 0 7pt; }
   /* each Grant Notice fits on one page */
   .contract [id^="grant-notice"] { font-size:9.5pt; line-height:1.3; }
   .contract [id^="grant-notice"] .gn { font-size:9.5pt; }
