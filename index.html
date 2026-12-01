@@ -44,14 +44,11 @@
   .builder-progress + .builder-mobile-jump + details.names + .phase-h, .builder-progress + details.names + .phase-h { border-top:0; margin-top:18px; }
   .group-h { margin:22px 0 0; font-size:15px; font-weight:750; }
   .builder-q { margin-top:16px; scroll-margin-top:110px; }
+  .mobile-scores { display:none; }
+  @media (max-width:960px) { .mobile-scores { display:block; margin:12px 0 0; } }
+  @media (min-width:961px) { html { scroll-padding-top:90px; } }
   .builder-q h2 { margin:0 0 2px; font-size:19px; scroll-margin-top:110px; }
   .using-default { margin:0 0 2px; font-size:13px; color:var(--muted); }
-  .score-strip { background:var(--panel); border-bottom:1px solid var(--line); padding:8px 24px 10px; z-index:12; }
-  .score-strip-in { max-width:1400px; margin:0 auto; display:flex; align-items:center; gap:6px 18px; flex-wrap:wrap; }
-  .score-strip .stitle { margin:0; }
-  .score-strip .tiles { flex:1 1 360px; max-width:600px; }
-  @media (min-width:961px) { .score-strip { position:sticky; top:55px; } html { scroll-padding-top:150px; } }
-  @media (max-width:640px) { .score-strip { padding-inline:12px; } }
   .quick-fill { margin-top:18px; padding-top:12px; border-top:1px solid var(--line); }
   .quick-fill summary { cursor:pointer; color:var(--muted); font-weight:650; font-size:14px; }
   .quick-fill .btn { padding:6px 12px; }
@@ -225,8 +222,6 @@
     </nav>
     <span class="draft">DRAFT: not legal advice</span></div></header>
 
-<section class="score-strip" id="scorestrip" aria-label="Compatibility by market"></section>
-
 <main>
   <section class="panel" id="left"></section>
   <section class="panel builder-preview" id="right" aria-label="Contract preview"></section>
@@ -334,6 +329,7 @@ function renderLeft() {
   $("#left").innerHTML = `
     <h1 class="builder-heading" id="builder-heading" tabindex="-1">Builder</h1>
     <div class="builder-progress"><strong>${answered.length} answered of ${questions.length} applicable</strong><div class="builder-progress-actions"><a href="terms.html" data-page>See all terms</a>${answered.length ? `<button class="linkbtn" id="startover" type="button">Start over</button>` : ""}</div></div>
+    <div class="mobile-scores" aria-label="Compatibility by market">${scoreTiles()}</div>
     ${localBuilderLink("preview-title", "See the draft")}
     ${namesPanel(namesOpen)}
     ${list}
@@ -350,7 +346,7 @@ function renderLeft() {
   document.querySelectorAll("#left input[data-slider]").forEach(sl => {
     sl.oninput = () => {
       const p = new URLSearchParams(location.hash.slice(1)); p.set(sl.dataset.slider, sl.value); history.replaceState(null, "", "#" + p.toString());
-      sl.nextElementSibling.textContent = sl.value + sl.dataset.unit; renderRight(); renderScores(); syncBuilderLinks();
+      sl.nextElementSibling.textContent = sl.value + sl.dataset.unit; renderRight(); syncBuilderLinks();
     };
     sl.onchange = () => {
       activeDecisionId = sl.dataset.dec;
@@ -381,11 +377,12 @@ function renderLeft() {
   document.querySelectorAll("#left a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
 }
 
-/* The three market scores, always in view above the questions. */
-function renderScores() {
+/* The three market scores. On a desktop they are pinned at the top of the right column; on a phone, where that column is
+   below the questions, the same tiles open the page. */
+function scoreTiles() {
   const res = Object.fromEntries(Object.keys(JUR).map(j => [j, assess(state.choice, j)]));
-  $("#scorestrip").innerHTML = `<div class="score-strip-in"><div class="stitle">Compatibility by market</div>
-    <div class="tiles">${Object.keys(JUR).map(j => `<div class="tile ${res[j].color}"><span class="jn">${JUR[j]}</span><span class="num">${res[j].score === null ? "–" : res[j].score}</span><span class="lab">${res[j].label}</span></div>`).join("")}</div></div>`;
+  return `<div class="stitle">Compatibility by market</div>
+    <div class="tiles">${Object.keys(JUR).map(j => `<div class="tile ${res[j].color}"><span class="jn">${JUR[j]}</span><span class="num">${res[j].score === null ? "–" : res[j].score}</span><span class="lab">${res[j].label}</span></div>`).join("")}</div>`;
 }
 
 /* Compatibility scorecard: one tile per market, details for the selected market. */
@@ -433,6 +430,7 @@ function renderRight() {
   const affected = current ? rows.filter(c => decisionClauses(current).has(c.id)) : [];
   const noticeHtml = grantNoticeHtml(draft);
   panel.innerHTML = `
+    <div class="sticky-scores" role="region" aria-label="Compatibility by market">${scoreTiles()}</div>
     <h2 class="question-stage" id="preview-title" tabindex="-1">Draft preview</h2>
     ${localBuilderLink("builder-heading", "Back to the questions")}
     ${affected.length ? `<div class="impact"><h3>Clauses affected by decision ${DECISIONS.indexOf(current) + 1}</h3>${affected.map(clause).join("")}</div>` : ""}
@@ -465,7 +463,7 @@ function syncBuilderLinks() {
   document.querySelectorAll("a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
   document.querySelectorAll("[data-builder-scroll]").forEach(a => a.href = linkWith(location.pathname, { go: a.dataset.builderScroll }));
 }
-function update() { writeHash(); { const co = new URLSearchParams(location.hash.slice(1)).get("co"); $("#logo").textContent = (co ? co + " · " : "") + "ESOP tool"; } renderLeft(); renderRight(); renderScores(); syncBuilderLinks(); }
+function update() { writeHash(); { const co = new URLSearchParams(location.hash.slice(1)).get("co"); $("#logo").textContent = (co ? co + " · " : "") + "ESOP tool"; } renderLeft(); renderRight(); syncBuilderLinks(); }
 readHash(); update();
 const builderTarget = getParam("go", "");
 if (["preview-title", "builder-heading"].includes(builderTarget) || /^title-/.test(builderTarget)) focusBuilderHeading(builderTarget);
