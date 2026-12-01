@@ -44,7 +44,7 @@ function init() {
     `<section id="plan-rules"><h1>Equity plan rules</h1>` +
     rows.map(c => `<section class="ctc ${c.status}" id="c-${c.id}" title="${c.status === "modified" ? "Differs from the standard terms" : "Standard terms"}"><h3>${esc(c.title)}</h3><p>${c.html}</p></section>`).join("") +
     `</section>` +
-    notices.map((n, i) => `<section id="grant-notice${i ? "-" + (i + 1) : ""}"><h2 class="part2">Grant Notice: ${esc(n.label)}</h2>` +
+    notices.map((n, i) => `<hr class="ct-divider${i ? " minor" : ""}"><section id="grant-notice${i ? "-" + (i + 1) : ""}"><h2 class="part2">Grant Notice: ${esc(n.label)}</h2>` +
       `${n.html}</section>`).join("");
 
   const defaults = Math.max(0, r.total - r.given);
