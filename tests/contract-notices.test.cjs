@@ -50,3 +50,19 @@ test("a shared notice names every market it covers in its Country of work row", 
   const html = vm.runInContext("grantNotices(withDefaults(answers))[0].html", context);
   assert.match(html, /<th>Country of work<\/th><td>Hong Kong, Finland and Mainland China<\/td>/);
 });
+
+function statusOf(answers, clause) {
+  const context = load();
+  context.answers = answers;
+  return vm.runInContext(`clauseStatus(withDefaults(answers), ${JSON.stringify(clause)})`, context);
+}
+
+test("a clause is standard when every answer behind it is the standard answer", () => {
+  assert.equal(statusOf({}, "vest"), "standard");
+  assert.equal(statusOf({ vlen: "y4" }, "vest"), "standard");   // chosen, but the same as the standard
+});
+
+test("a clause is modified when a chosen answer differs from the standard, and only that clause", () => {
+  assert.equal(statusOf({ vlen: "y3" }, "vest"), "modified");
+  assert.equal(statusOf({ vlen: "y3" }, "law"), "standard");
+});
