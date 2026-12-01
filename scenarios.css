@@ -2,8 +2,10 @@
 .sc-section + .sc-section { margin-top: 40px; }
 .sc-story { margin: 4px 0 12px; }
 .sc-views { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 12px; }
-.sc-views .sc-b { padding: 10px 12px; border-radius: 8px; background: var(--teal-soft); }
-.sc-views h4 { margin: 0; color: var(--teal); font-size: .9rem; }
+/* Two calm boxes on the page's own surface. They are told apart by the rule on top and the heading, not by loud fills. */
+.sc-views .sc-b { padding: 10px 12px 12px; border: 1px solid var(--line); border-top: 3px solid var(--line-strong); border-radius: 8px; background: var(--surface); }
+.sc-views .sc-emp { border-top-color: var(--accent); }
+.sc-views h4 { margin: 0 0 2px; color: var(--ink); font-size: .9rem; font-weight: 700; }
 .sc-views ul { margin-bottom: 0; }
 .sc-views li { font-size: .92rem; }
 .sc-clauses { margin-top: 12px; font-size: .85rem; }

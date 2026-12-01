@@ -193,8 +193,8 @@ function clauseLinks(ids) {
     `<a href="${linkWith("explainer.html", { go: "c-" + id })}">${esc(title)}</a>`).join("");
 }
 
-function viewpoint(title, lines) {
-  return `<div class="sc-b"><h4>${title}</h4><ul>${lines.map(line => `<li>${esc(line)}</li>`).join("")}</ul></div>`;
+function viewpoint(title, lines, who) {
+  return `<div class="sc-b sc-${who}"><h4>${title}</h4><ul>${lines.map(line => `<li>${esc(line)}</li>`).join("")}</ul></div>`;
 }
 
 function card(s, r, c) {
@@ -203,8 +203,8 @@ function card(s, r, c) {
   return `<article class="card sc"><div class="sc-h"><h3>${esc(s.title)}</h3><span class="chip ${r.level}">${LEVEL[r.level]}</span></div>
     <p class="muted sc-story">${esc(s.story)}</p>
     <div class="sc-views">
-      ${VIEW !== "employer" ? viewpoint("For the employee", r.emp) : ""}
-      ${VIEW !== "employee" ? viewpoint("For the company", r.co) : ""}
+      ${VIEW !== "employer" ? viewpoint("For the employee", r.emp, "emp") : ""}
+      ${VIEW !== "employee" ? viewpoint("For the company", r.co, "co") : ""}
     </div>
     ${clauses ? `<div class="sc-clauses"><b>Clauses to review</b><div>${clauses}</div></div>` : ""}
     ${facts ? `<details class="sc-f"><summary>${JUR[c]} research note</summary><p>${esc(facts[0])}</p><small class="src">${esc(facts[1])}</small></details>` : ""}</article>`;
