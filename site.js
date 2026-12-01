@@ -11,7 +11,8 @@ const PAGES = [
   ["explainer.html", "Explainer"],
   ["outcome.html", "How it applies to me"],
 ];
-const pageHref = file => file + (location.hash || "");
+// Leaving a sample opens the working draft again.
+const pageHref = file => file + (isExampleDraft() ? "" : location.hash || "");
 function siteHeader(active, sub) {
   return `<header class="site"><div class="site-in">
     <span class="logo">${nameParam("co") ? esc(nameParam("co")) + " · " : ""}ESOP tool</span>

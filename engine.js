@@ -898,7 +898,9 @@ const PLAN_KEY = "esop-planner-plan";
 const SLIDER_KEYS = [...new Set(DECISIONS.flatMap(d => Object.values(d.opts || {}).map(o => o.slider && o.slider.key).filter(Boolean)))];
 const PLAN_KEYS = DECISIONS.map(d => d.id).concat(["v"], NAME_KEYS, ["rp", "np"], SLIDER_KEYS);
 const hasAnswers = p => DECISIONS.some(d => p.get(d.id));
+const isExampleDraft = () => new URLSearchParams(location.search).get("example") === "1";
 function savePlan() {
+  if (isExampleDraft()) return;
   try {
     const p = new URLSearchParams(location.hash.slice(1)), keep = new URLSearchParams();
     if (!hasAnswers(p)) return;                       // never overwrite a saved plan with an empty page
@@ -909,6 +911,7 @@ function savePlan() {
 function savedPlan() { try { return localStorage.getItem(PLAN_KEY) || ""; } catch (e) { return ""; } }
 function forgetPlan() { try { localStorage.removeItem(PLAN_KEY); } catch (e) { /* ignore */ } }
 function restorePlan() {
+  if (isExampleDraft()) return;
   const cur = new URLSearchParams(location.hash.slice(1)), saved = savedPlan();
   if (hasAnswers(cur) || !saved) return;              // a link with answers always wins
   for (const [k, v] of new URLSearchParams(saved)) if (!cur.get(k)) cur.set(k, v);

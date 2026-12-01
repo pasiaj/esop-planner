@@ -7,14 +7,15 @@ const vm = require("node:vm");
 const KEY = "esop-planner-plan";
 
 // Load the real engine.js with a small stand-in for the browser: an address bar, history and localStorage.
-function loadEngine({ hash = "", stored = null, storageThrows = false } = {}) {
-  const location = { hash };
+function loadEngine({ hash = "", search = "", stored = null, storageThrows = false } = {}) {
+  const location = { hash, search };
   const store = new Map(stored === null ? [] : [[KEY, stored]]);
   const localStorage = storageThrows
     ? { getItem() { throw new Error("blocked"); }, setItem() { throw new Error("blocked"); }, removeItem() { throw new Error("blocked"); } }
     : { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
   const history = { replaceState: (_s, _t, url) => { location.hash = url; } };
-  const context = vm.createContext({ URLSearchParams, location, history, localStorage });
+  const document = { querySelectorAll: () => [] };
+  const context = vm.createContext({ URLSearchParams, location, history, localStorage, document });
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "engine.js"), "utf8"), context);
   return { run: s => vm.runInContext(s, context), location, history, store };
 }
@@ -64,4 +65,21 @@ test("blocked storage does not break the page, and the address still carries the
   const page = loadEngine({ hash: "#instrument=options&v=hk", storageThrows: true });
   assert.doesNotThrow(() => page.history.replaceState(null, "", "#instrument=units&v=hk"));
   assert.equal(page.location.hash, "#instrument=units&v=hk");
+});
+
+test("changing a sample contract's market leaves the working draft available in the Builder", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "start.html"), "utf8");
+  const samples = [...html.matchAll(/href="(contract\.html[^"]*#instrument=[^"]+)"/g)];
+  assert.equal(samples.length, 2);
+  const stored = "instrument=purchase&vlen=y3";
+  for (const [, href] of samples) {
+    const { hash, search } = new URL(href.replaceAll("&amp;", "&"), "https://planner.example/");
+    const page = loadEngine({ hash, search, stored });
+    page.run(fs.readFileSync(path.join(__dirname, "..", "site.js"), "utf8"));
+
+    page.run('setParam("v", "fi")');
+    assert.match(page.location.hash, /v=fi/);
+    assert.equal(page.store.get(KEY), stored);
+    assert.equal(page.run('pageHref("index.html")'), "index.html");
+  }
 });
