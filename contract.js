@@ -24,27 +24,32 @@ function grantNotices(ch) {
   return groups;
 }
 
+/* Whether the answers behind a clause are all standard, or at least one differs from the standard answer. */
+function clauseStatus(ch, id) {
+  for (const d of DECISIONS) {
+    if (!d.by.includes(id) || d.skip(ch)) continue;
+    if (d.noStd ? state.choice[d.id] !== undefined : ch[d.id] !== d.std(ch)) return "modified";
+  }
+  return "standard";
+}
+
 function init() {
   const r = loadChoices(), ch = r.ch, t = compose(ch);
   document.getElementById("head").innerHTML = siteHeader("contract.html");
 
-  const rows = CLAUSES.map(([id, title]) => ({
-    id, title, html: t[id],
-    hasDefaults: clauseBy(id).some(key => ch[key] !== undefined && state.choice[key] === undefined)
-  }));
+  const rows = CLAUSES.map(([id, title]) => ({ id, title, html: t[id], status: clauseStatus(ch, id) }));
   const notices = grantNotices(ch);
   const draft = document.getElementById("contract");
   draft.innerHTML =
-    `<section id="plan-rules"><h1>Equity plan rules</h1><p class="muted small">Group rules used with the applicable country schedule and a Grant Notice.</p>` +
-    rows.map(c => `<section class="ctc" id="c-${c.id}"><h3>${esc(c.title)}</h3>${c.hasDefaults ? '<span class="ct-default">Includes standard terms</span>' : ""}<p>${c.html}</p></section>`).join("") +
+    `<section id="plan-rules"><h1>Equity plan rules</h1>` +
+    rows.map(c => `<section class="ctc ${c.status}" id="c-${c.id}" title="${c.status === "modified" ? "Differs from the standard terms" : "Standard terms"}"><h3>${esc(c.title)}</h3><p>${c.html}</p></section>`).join("") +
     `</section>` +
     notices.map((n, i) => `<section id="grant-notice${i ? "-" + (i + 1) : ""}"><h2 class="part2">Grant Notice: ${esc(n.label)}</h2>` +
-      `<p class="muted small">Template for a participant in ${esc(n.label)}.</p>${n.html}</section>`).join("") +
-    `<p class="small muted">Yellow text <span class="ph">[like this]</span> is a blank to fill in.</p>`;
+      `${n.html}</section>`).join("");
 
   const defaults = Math.max(0, r.total - r.given);
   const count = notices.length === 1 ? "One Grant Notice covers every market." : `${notices.length} Grant Notices, because the award or country terms differ.`;
-  document.getElementById("ctnote").textContent = `Draft, not legal advice · ${defaults} decisions use standard terms · ${draft.querySelectorAll(".ph").length} highlighted fields to fill in · ${count} Print this page for the full set.`;
+  document.getElementById("ctnote").textContent = `Draft, not legal advice · ${defaults} decisions use standard terms · ${draft.querySelectorAll(".ph").length} yellow fields to fill in · ${count} The bar on the right of a clause is grey where the terms are standard and green where your choices change them; it does not print.`;
 
   const target = getParam("go", "");
   const el = target && document.getElementById(target);
