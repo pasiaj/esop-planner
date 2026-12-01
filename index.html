@@ -10,56 +10,74 @@
     location.replace("start.html" + location.search);
   }
 </script>
+<link rel="stylesheet" href="site.css">
 <style>
-  /* The Builder's colours are being moved to the shared site.css palette in the Builder update. */
-  :root { --bg:#f6f7f9; --panel:#fff; --ink:#1c2230; --muted:#5d6578; --line:#d9dde6; --accent:#1f4fd8; --accent-soft:#e8eefc; --warn:#8a5300; --warn-bg:#fff1d6; --good:#14683a; --good-bg:#e3f4ea; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
-  header.site { position:sticky; top:0; z-index:20; background:var(--panel); border-bottom:1px solid var(--line); }
-  .site-in { display:flex; align-items:center; gap:18px; padding:10px 24px; flex-wrap:wrap; }
-  .logo { font-weight:800; }
-  .sitenav { display:flex; gap:4px; flex-wrap:wrap; }
-  .sitenav a { padding:6px 12px; border-radius:8px; text-decoration:none; color:var(--muted); font-weight:600; font-size:14px; }
-  .sitenav a:hover { background:var(--accent-soft); color:var(--ink); }
-  .sitenav a[aria-current="page"] { background:var(--accent); color:#fff; }
-  .draft { margin-left:auto; font-size:12px; background:var(--warn-bg); color:var(--warn); padding:3px 10px; border-radius:99px; }
+  body { line-height:1.55; }
   main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.9fr); gap:20px; padding:20px 24px; max-width:1400px; margin:0 auto; }
   @media (max-width:960px){ main { grid-template-columns:1fr; } }
   section.panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px 22px; }
   h2 { font-size:21px; line-height:1.25; margin:6px 0 8px; }
   .muted { color:var(--muted); } .small { font-size:13px; }
 
-  .steps { display:flex; gap:6px; flex-wrap:wrap; padding:0; margin:0 0 6px; position:sticky; top:55px; background:var(--panel); z-index:2; padding:8px 0; }
-  .steps li { list-style:none; font-size:12.5px; padding:4px 10px; border-radius:99px; border:1px solid var(--line); color:var(--muted); background:#fafbfc; }
-  .steps li.done { color:var(--good); border-color:#b9dcc7; background:var(--good-bg); }
-  .steps li.here { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:700; }
+  .builder-heading { margin:0; font-size:clamp(1.6rem,3vw,2.1rem); line-height:1.15; letter-spacing:-.04em; }
+  .builder-progress { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; margin:9px 0 0; font-size:13px; color:var(--muted); }
+  .builder-progress-actions { display:flex; align-items:center; gap:12px; }
+  .linkbtn { border:0; background:none; padding:0; font:inherit; color:var(--accent); text-decoration:underline; cursor:pointer; }
+  .builder-progress strong { color:var(--accent); }
+  .question-stage { margin:25px 0 6px; font-size:13px; color:var(--accent); font-weight:750; }
+  .question-title { scroll-margin-top:110px; }
+  .answer-history { margin-top:18px; border-top:1px solid var(--line); padding-top:12px; }
+  .answer-history summary, .preview-disclosure summary { cursor:pointer; font-weight:700; color:var(--accent); }
+  .answer-history ul { margin:10px 0 0; padding:0; list-style:none; }
+  .answer-history li + li { border-top:1px solid var(--line); }
+  .answer-edit { display:block; width:100%; text-align:left; font:inherit; font-size:13px; color:var(--ink); background:transparent; border:0; border-radius:4px; padding:7px 3px; cursor:pointer; }
+  .answer-edit:hover { background:var(--accent-soft); }
+  .answer-edit strong { display:block; color:var(--accent); }
+  .question-actions { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .question-actions a { display:inline-flex; align-items:center; color:var(--accent); font-size:14px; font-weight:700; }
+  .builder-mobile-jump { display:none; }
+  .builder-progress-note { margin:4px 0; font-size:13px; color:var(--muted); }
+  @media (max-width:960px) {
+    .builder-mobile-jump { display:inline-block; margin:9px 0; font-size:14px; }
+  }
+  .quick-fill { margin-top:18px; padding-top:12px; border-top:1px solid var(--line); }
+  .quick-fill summary { cursor:pointer; color:var(--muted); font-weight:650; font-size:14px; }
+  .quick-fill .btn { padding:6px 12px; }
+  .impact { margin:0 0 12px; border:1px solid var(--line); border-radius:10px; padding:12px; background:var(--panel); }
+  .impact h3 { margin:0 0 5px; font-size:15px; }
+  .impact .clause { margin-bottom:0; }
+  .preview-disclosure { margin:12px 0; }
+  .preview-disclosure > summary { padding:4px 0; }
+  .preview-disclosure .score { margin-top:4px; }
+  @media (max-width:640px) {
+    main { padding:12px; gap:12px; }
+    section.panel { padding-inline:14px; }
+    .sticky-scores { margin-inline:-14px; padding-inline:14px; }
+    header.site { position:static; }
+  }
 
-  .phase-h { margin:34px 0 0; font-size:13px; text-transform:uppercase; letter-spacing:.07em; color:var(--accent); font-weight:700; }
-  .q { margin-top:18px; }
-  .phase-h + .q { margin-top:6px; }
-  .q + .q { padding-top:22px; border-top:1px solid var(--line); }
-  .phase-h + .q { padding-top:0; border-top:0; }
-  .q.skipped { color:var(--muted); font-size:14.5px; padding-top:12px; }
-  .q.skipped b { color:var(--ink); }
   .cards { display:grid; gap:12px; margin-top:12px; }
-  .cards.side { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
-  @media (max-width:640px){ .cards.side { grid-template-columns:1fr; } }
-  .card { position:relative; display:block; border:2px solid var(--line); border-radius:12px; padding:14px 16px; background:#fff; cursor:pointer; }
-  .card:hover { border-color:#a9b6d8; }
-  .card:focus-within { outline:3px solid #8fa8f5; outline-offset:1px; }
+  .cards.option-grid { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
+  @media (max-width:640px){ .cards.option-grid { grid-template-columns:1fr; } }
+  .card { position:relative; display:block; border:2px solid var(--line); border-radius:12px; padding:14px 16px; background:var(--panel); cursor:pointer; }
+  .card:hover { border-color:var(--line-strong); }
+  .card:focus-within { outline:3px solid var(--focus); outline-offset:1px; }
   .card input { position:absolute; opacity:0; pointer-events:none; }
   .card.selected { border-color:var(--accent); background:var(--accent-soft); }
   .card .title { display:block; font-size:17px; font-weight:700; }
   .card.rec { box-shadow:inset 5px 0 0 #2e9e5b; }
-  .recd { font-size:11px; font-weight:700; color:#fff; background:#2e9e5b; padding:1px 8px; border-radius:99px; margin-left:6px; vertical-align:2px; white-space:nowrap; }
-  details.names { margin:10px 0 4px; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:#fafbfe; }
-  details.names summary { cursor:pointer; font-weight:600; font-size:14px; }
+  .recd { font-size:11px; font-weight:700; color:var(--panel); background:#2e9e5b; padding:1px 8px; border-radius:99px; margin-left:6px; vertical-align:2px; white-space:nowrap; }
+  details.names { margin:6px 0 2px; }
+  details.names summary { cursor:pointer; font-weight:500; font-size:13px; color:var(--muted); }
+  details.names[open] { padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+  details.names[open] summary { color:var(--ink); }
   .nmg { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-top:8px; }
   label.nm span { display:block; font-size:12px; font-weight:700; color:var(--muted); margin-bottom:2px; }
   label.nm input { width:100%; font:inherit; font-size:14px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; }
   h2.part2 { margin-top:26px; padding-top:16px; border-top:2px solid var(--line); }
   #right h2 { font-size:19px; }
-  .gn { border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:#fff; font-size:14px; }
+  #right #preview-title { margin-top:20px; }
+  .gn { border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:var(--panel); font-size:14px; }
   .gn-t { margin:0 0 6px; font-size:18px; }
   table.gn-tab { width:100%; border-collapse:collapse; margin:8px 0; }
   .gn-tab th, .gn-tab td { text-align:left; vertical-align:top; padding:6px 8px; border-bottom:1px solid var(--line); font-size:13.5px; }
@@ -67,49 +85,47 @@
   .gn-kt { border:2px solid #e6c200; background:#fffbe6; border-radius:10px; padding:10px 12px; margin:10px 0; }
   .gn-kt ul { margin:6px 0 0; padding-left:18px; } .gn-kt li { margin:4px 0; }
   .gn-sg { display:flex; gap:24px; margin-top:12px; } .gn-sg div { flex:1; } .gn-sg span { display:block; font-size:12px; color:var(--muted); }
-  .gn-sg i { display:block; height:28px; border-bottom:1px solid #9aa3b5; } .gn-sg small { color:var(--muted); font-size:11px; }
+  .gn-sg i { display:block; height:28px; border-bottom:1px solid var(--line-strong); } .gn-sg small { color:var(--muted); font-size:11px; }
   .slidr { display:flex; align-items:center; gap:12px; margin:10px 0 2px; }
   .card .slidr input[type=range] { position:static; opacity:1; pointer-events:auto; flex:1; min-width:0; cursor:pointer; accent-color:var(--accent); }
-  .card .slidr input[type=range]:focus-visible { outline:3px solid #8fa8f5; outline-offset:2px; }
+  .card .slidr input[type=range]:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
   .slidr output { min-width:3.2em; text-align:right; font-weight:800; font-size:18px; color:var(--accent); }
   .keyline { font-size:12.5px; color:var(--muted); margin:2px 0 0; }
   .std { font-size:11px; font-weight:700; color:var(--good); background:var(--good-bg); padding:1px 8px; border-radius:99px; margin-left:6px; vertical-align:2px; }
   .card .gist { display:block; margin-top:2px; }
-  .card .more { display:none; margin-top:10px; padding-top:10px; border-top:1px solid #c9d3ef; font-size:14.5px; }
+  .card .more { display:none; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); font-size:14.5px; }
   .card.selected .more, .card.open .more { display:block; }
   .more b { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-top:8px; }
   .more b:first-child { margin-top:0; }
   .others { margin-top:12px; }
   .others > summary { cursor:pointer; color:var(--accent); font-weight:600; }
-  .nav { display:flex; justify-content:space-between; align-items:center; margin-top:26px; gap:10px; flex-wrap:wrap; }
-  button.btn { font:inherit; border:1px solid var(--line); background:#fff; padding:9px 18px; border-radius:8px; cursor:pointer; }
-  button.btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.btn { font:inherit; border:1px solid var(--line); background:var(--panel); padding:9px 18px; border-radius:8px; cursor:pointer; }
+  button.btn.primary { background:var(--accent); color:var(--panel); border-color:var(--accent); }
   .done-note { margin-top:20px; padding:14px 16px; background:var(--good-bg); color:var(--good); border-radius:8px; font-weight:600; }
-  .layer2 { margin-top:16px; font-size:13px; color:var(--muted); }
 
   /* risk chips on option cards */
   .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
-  .chip { font-size:11.5px; border:1px solid var(--line); border-radius:99px; padding:1px 8px; background:#fff; color:var(--ink); white-space:nowrap; }
+  .chip { font-size:11.5px; border:1px solid var(--line); border-radius:99px; padding:1px 8px; background:var(--panel); color:var(--ink); white-space:nowrap; }
   .chip i, .rk i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; }
   .r-none i { background:#2e9e5b; } .r-low i { background:#e6c200; } .r-medium i { background:#ee8a1a; } .r-high i { background:#d1303f; }
 
   /* compatibility scorecard */
-  .score { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:4px 0 14px; background:#fff; }
+  .score { border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:4px 0 14px; background:var(--panel); }
   .score h3 { margin:0 0 8px; font-size:14px; }
   .tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
-  .sticky-scores { position:sticky; top:0; z-index:6; background:#fff; margin:0 -22px 12px; padding:12px 22px 10px; border-bottom:1px solid var(--line); box-shadow:0 6px 8px -7px rgba(20,30,60,.35); }
+  .sticky-scores { position:sticky; top:0; z-index:6; background:var(--panel); margin:0 -22px 12px; padding:12px 22px 10px; border-bottom:1px solid var(--line); box-shadow:0 6px 8px -7px var(--line-strong); }
   .stitle { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:6px; }
-  .tile { text-align:left; border:2px solid var(--line); border-radius:10px; padding:4px 10px 5px; background:#fff; cursor:default; }
+  .tile { text-align:left; border:2px solid var(--line); border-radius:10px; padding:4px 10px 5px; background:var(--panel); cursor:default; }
   .tabhint { margin:0 0 6px; font-size:13px; color:var(--muted); }
   .tabbar { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-bottom:-1px; position:relative; z-index:1; }
-  .tab { font:inherit; text-align:left; cursor:pointer; background:#eef0f4; color:var(--muted); border:1px solid var(--line); border-bottom-color:var(--line); border-radius:8px 8px 0 0; padding:7px 10px 8px; border-top:4px solid #c9cfdb; }
-  .tab:hover { background:#e4e8f0; color:var(--ink); }
-  .tab:focus-visible { outline:3px solid #8fa8f5; outline-offset:-2px; }
+  .tab { font:inherit; text-align:left; cursor:pointer; background:var(--surface-alt); color:var(--muted); border:1px solid var(--line); border-bottom-color:var(--line); border-radius:8px 8px 0 0; padding:7px 10px 8px; border-top:4px solid var(--line-strong); }
+  .tab:hover { background:var(--tint-strong); color:var(--ink); }
+  .tab:focus-visible { outline:3px solid var(--focus); outline-offset:-2px; }
   .tab .tn { display:block; font-weight:700; font-size:14px; }
-  .tab .tc { display:block; font-size:12px; }
-  .tab .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:#c9cfdb; }
+  .tab .tab-count { display:block; font-size:12px; }
+  .tab .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:var(--line-strong); }
   .tab.g .dot { background:#2e9e5b; } .tab.y .dot { background:#d6b400; } .tab.r .dot { background:#d1303f; }
-  .tab[aria-selected="true"] { background:#fff; color:var(--ink); border-bottom-color:#fff; box-shadow:0 -1px 0 var(--line); }
+  .tab[aria-selected="true"] { background:var(--panel); color:var(--ink); border-bottom-color:var(--panel); box-shadow:0 -1px 0 var(--line); }
   .tab[aria-selected="true"].g { border-top-color:#2e9e5b; } .tab[aria-selected="true"].y { border-top-color:#d6b400; } .tab[aria-selected="true"].r { border-top-color:#d1303f; }
   .phead { font-weight:700; margin:0 0 2px; }
   .lbl { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-top:7px; }
@@ -119,12 +135,12 @@
   .tile.g { background:#e3f4ea; border-color:#2e9e5b; color:#0f5a31; }
   .tile.y { background:#fff6cf; border-color:#d6b400; color:#6b5400; }
   .tile.r { background:#fde6e9; border-color:#d1303f; color:#8a1626; }
-  .tile.n { background:#f4f5f7; color:var(--muted); }
+  .tile.n { background:var(--surface-alt); color:var(--muted); }
   .tile .jn { color:inherit; opacity:.85; }
-  .sdet { margin-top:0; max-height:320px; overflow:auto; font-size:13.5px; border:1px solid var(--line); border-radius:0 0 8px 8px; padding:10px 12px; background:#fff; }
+  .sdet { margin-top:0; max-height:320px; overflow:auto; font-size:13.5px; border:1px solid var(--line); border-radius:0 0 8px 8px; padding:10px 12px; background:var(--panel); }
   .sdet h4 { margin:10px 0 4px; font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
   .sdet ul { margin:0; padding:0; list-style:none; }
-  .sdet li { padding:6px 0; border-top:1px solid #eceef3; }
+  .sdet li { padding:6px 0; border-top:1px solid var(--line); }
   .sdet li:first-child { border-top:0; }
   .rk { font-size:11.5px; font-weight:700; margin-right:6px; }
   .src { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
@@ -138,9 +154,9 @@
   .vstrip .cl { display:block; margin-top:3px; font-size:12.5px; color:var(--muted); }
   .vstrip .cl.cond { font-style:italic; }
   .vstrip .cl.warn { color:#8a5300; font-weight:700; font-style:normal; }
-  .vstrip.risk { background:#e8eefc; border:1px solid #c5d3f6; }
-  .vstrip.risk .vk { color:#1f4fd8; }
-  .vstrip .pts { display:inline-block; font-size:22px; font-weight:800; color:#1f4fd8; margin:2px 10px 0 0; vertical-align:middle; }
+  .vstrip.risk { background:var(--accent-soft); border:1px solid var(--line); }
+  .vstrip.risk .vk { color:var(--accent); }
+  .vstrip .pts { display:inline-block; font-size:22px; font-weight:800; color:var(--accent); margin:2px 10px 0 0; vertical-align:middle; }
   .vstrip .mv { display:inline-block; margin:2px 8px 0 0; font-weight:700; white-space:nowrap; }
   .vstrip .lv { font-size:12px; }
   .lv i { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; }
@@ -148,49 +164,38 @@
   .vstrip.tax { background:#e9f6ee; border:1px solid #bfe0cb; }
   .vstrip.tax .vk { color:#0f5a31; }
   .vstrip.tax .vk b { font-size:13px; }
-  .vstrip .bar { display:block; height:12px; margin:6px 0 4px; background:#fff; border:1px solid #bfe0cb; border-radius:99px; overflow:hidden; white-space:nowrap; }
+  .vstrip .bar { display:block; height:12px; margin:6px 0 4px; background:var(--panel); border:1px solid #bfe0cb; border-radius:99px; overflow:hidden; white-space:nowrap; }
   .vstrip .bar i { display:inline-block; height:100%; }
   .vstrip .bar i.lo { background:#2e9e5b; } .vstrip .bar i.hi { background:repeating-linear-gradient(45deg,#8fd0a8,#8fd0a8 4px,#c8e8d4 4px,#c8e8d4 8px); }
   .vstrip .tn2 { display:block; font-size:14px; color:#0f5a31; }
-  .vstrip.none { background:#f4f5f7; border:1px dashed var(--line); color:var(--muted); }
+  .vstrip.none { background:var(--surface-alt); border:1px dashed var(--line); color:var(--muted); }
   .vstrip.none .vk { text-transform:none; letter-spacing:0; font-weight:600; font-size:12.5px; }
   .sub-h { margin:18px 0 0; padding:8px 12px; border-radius:8px; }
   .sub-h b { display:block; font-size:14px; }
   .sub-h span { display:block; font-size:12.5px; color:var(--muted); margin-top:1px; }
-  .sub-h.risk { background:#eef2fd; border-left:5px solid #1f4fd8; }
+  .sub-h.risk { background:var(--accent-soft); border-left:5px solid var(--accent); }
   .sub-h.tax { background:#eaf6ef; border-left:5px solid #2e9e5b; }
-  .sub-h + .q { margin-top:10px; padding-top:0; border-top:0; }
   .vline { display:block; margin-top:3px; font-weight:700; font-size:12.5px; }
-  .vline.risk { color:#1f4fd8; } .vline.tax { color:#0f5a31; }
+  .vline.risk { color:var(--accent); } .vline.tax { color:#0f5a31; }
   .xref { display:inline-block; margin-top:3px; padding:0 6px; border-radius:4px; background:#e3f4ea; color:#0f5a31; font-size:12.5px; font-weight:700; }
   .mit { display:block; margin-top:3px; color:#0f5a31; font-size:12.5px; font-weight:600; }
-  .group-h { margin:26px 0 0; padding:5px 12px; background:var(--accent-soft); color:var(--accent); font-weight:800; border-radius:8px; font-size:15px; }
-  .group-h + .q { margin-top:12px; padding-top:0; border-top:0; }
-  .declink:focus-visible { outline:3px solid #8fa8f5; outline-offset:1px; border-radius:3px; }
-  .q.flashq { animation:qflash 1.8s ease-out; border-radius:8px; }
-  @keyframes qflash { 0%,40% { background:#fff0b3; box-shadow:0 0 0 8px #fff0b3; } 100% { background:transparent; box-shadow:0 0 0 8px transparent; } }
-  @media (prefers-reduced-motion:reduce){ .q.flashq { animation:none; background:#fff0b3; } }
+  .declink:focus-visible { outline:3px solid var(--focus); outline-offset:1px; border-radius:3px; }
   .sdet details summary { cursor:pointer; color:var(--accent); font-weight:600; margin-top:8px; }
   .formula { font-size:12px; color:var(--muted); margin-top:8px; }
 
-  section.panel.contract { padding-top:0; }
-  .contract { position:sticky; top:67px; max-height:calc(100vh - 79px); overflow:auto; }
-  .contract h2 { font-size:20px; margin-top:0; }
+  section.panel.builder-preview { padding-top:0; }
+  .builder-preview { position:sticky; top:67px; max-height:calc(100vh - 79px); overflow:auto; }
+  .builder-preview h2 { font-size:20px; margin-top:0; }
   .toolbar { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 10px; }
-  .legend { font-size:12px; color:var(--muted); display:flex; gap:14px; flex-wrap:wrap; margin-bottom:8px; }
-  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
   .clause { padding:8px 10px 8px 12px; border-left:4px solid var(--line); margin:8px 0; border-radius:0 6px 6px 0; }
   .clause h4 { margin:0 0 3px; font-size:14px; }
   .clause p { margin:0; font-size:14px; }
-  .clause.default { color:#777f92; background:#fafbfc; }
+  .clause.default { color:var(--muted); background:var(--surface); }
   .clause.set { border-left-color:var(--accent); background:var(--accent-soft); }
-  .clause.set.flash { animation:flash 1.2s ease-out; }
   .clause .tag { font-size:11px; font-weight:600; margin-left:6px; color:var(--muted); }
   .clause.set .tag { color:var(--accent); }
-  @keyframes flash { from { background:#ffe9a8; } to { background:var(--accent-soft); } }
   .ph { background:#fff4c2; padding:0 3px; border-radius:3px; color:#5a4300; }
-  @media (prefers-reduced-motion:reduce){ .clause.set.flash { animation:none; } html { scroll-behavior:auto; } }
-  @media (max-width:960px){ .contract { position:static; max-height:none; overflow:visible; } }
+  @media (max-width:960px){ .builder-preview { position:static; max-height:none; overflow:visible; } }
 </style>
 </head>
 <body>
@@ -209,13 +214,15 @@
     <span class="draft">DRAFT: not legal advice</span></div></header>
 
 <main>
-  <section class="panel" id="left" aria-live="polite"></section>
-  <section class="panel contract" id="right" aria-label="Contract preview"></section>
+  <section class="panel" id="left"></section>
+  <section class="panel builder-preview" id="right" aria-label="Contract preview"></section>
 </main>
 
 <script src="engine.js"></script>
 <script src="gaps.js"></script>
 <script src="grant.js"></script>
+<script src="site.js"></script>
+<script src="builder-logic.js"></script>
 <script>
 "use strict";
 
@@ -233,12 +240,12 @@ function chipsFor(d, id, ch) {
 }
 
 function card(d, id, ch, open) {
-  const o = d.opts[id], sel = ch[d.id] === id, std = !d.noStd && d.std(ch) === id, rec = recommended(d, ch) === id;
+  const o = d.opts[id], sel = state.choice[d.id] === id, std = d.std(ch) === id, rec = recommended(d, ch) === id;
   const recTip = d.term || d.gate ? "Lowers risk or tax for this country" : "Lowest combined risk across Hong Kong, Finland and China";
   const chips = chipsFor(d, id, ch);
   return `<label class="card ${sel ? "selected" : ""} ${open ? "open" : ""} ${rec ? "rec" : ""}">
     <input type="radio" name="${d.id}" value="${id}" ${sel ? "checked" : ""}>
-    <span class="title">${esc(o.label)}${rec ? `<span class="recd" title="${recTip}">★ Recommended</span>` : ""}${std ? '<span class="std" title="The agreed term-sheet answer">Standard</span>' : ""}</span>
+    <span class="title">${esc(o.label)}${rec ? `<span class="recd" title="${recTip}">★ Recommended</span>` : ""}${std ? '<span class="std" title="Used in the draft until you choose">Default</span>' : ""}</span>
     <span class="gist">${esc(val(o.gist, ch))}</span>
     ${o.slider ? `<span class="slidr"><input type="range" data-slider="${o.slider.key}" data-unit="${esc(o.slider.unit)}" data-dec="${d.id}" data-opt="${id}" min="${o.slider.min}" max="${o.slider.max}" step="${o.slider.step}" value="${sliderVal(o.slider)}" aria-label="${esc(o.label)}"><output>${sliderVal(o.slider)}${esc(o.slider.unit)}</output></span>` : ""}
     ${chips ? (d.term ? chips : `<span class="chips" aria-label="Effect on risk">${chips}</span>`) : ""}
@@ -251,81 +258,122 @@ function card(d, id, ch, open) {
     </span></label>`;
 }
 
-/* Optional names for the parties; the contract shows a yellow blank for any left empty. */
-function namesPanel() {
+/* Optional party names are inserted into the draft and shared in the plan link. */
+function namesPanel(open) {
   const f = (k, label, ph) => `<label class="nm"><span>${label}</span><input type="text" data-name="${k}" value="${esc(nameParam(k) || "")}" placeholder="${ph}" autocomplete="off"></label>`;
-  return `<details class="names"><summary>Names for the contract (optional)</summary>
-    <div class="nmg">${f("co", "Company (the parent)", "e.g. Example Holdings Ltd.")}${f("fisub", "Finnish subsidiary", "e.g. Example Finland Oy")}${f("cnsub", "PRC subsidiary", "e.g. Example (Shanghai) Co., Ltd.")}</div>
-    <p class="small muted" style="margin:6px 0 0">Names stay in this page's address only; nothing is sent anywhere.</p></details>`;
+  return `<details class="names" ${open ? "open" : ""}><summary>Employing entities (optional)</summary>
+    <div class="nmg">${f("co", "Hong Kong parent", "e.g. Example Holdings Ltd.")}${f("fisub", "Finnish subsidiary", "e.g. Example Finland Oy")}${f("cnsub", "PRC subsidiary", "e.g. Example (Shanghai) Co., Ltd.")}</div>
+    <p class="small muted" style="margin:6px 0 0">Name the entities you intend to cover. These names fill in the draft and travel in the plan link. Choose whether to add Finland and China schedules in the country terms step.</p></details>`;
 }
 
-let lastCount = 0;
-function renderLeft() {
-  const ch = state.choice, list = walk(ch);
-  const unanswered = list.find(x => !x.reason && ch[x.d.id] === undefined);
-  const cur = unanswered ? unanswered.d : DECISIONS[DECISIONS.length - 1];
-  const complete = !unanswered;
-  let lastStep = -1, lastGroup = "", lastSub = "";
-  const collapsed = new Set();
-  const body = list.map(({ d, reason }) => {
-    const num = DECISIONS.indexOf(d) + 1;
-    const head = d.step !== lastStep ? `<div class="phase-h">Step ${d.step + 1}: ${esc(FLOW[d.step])}</div>` : "";
-    lastStep = d.step;
-    const gh = d.group && d.group !== lastGroup ? `<div class="group-h">${esc(d.group)}</div>` : "";
-    if (d.group) lastGroup = d.group;
-    if (d.gate) lastSub = "";
-    // when a country was switched off, its terms collapse into one line
-    if (reason && d.term && Object.values(GATE_OFF).includes(reason)) {
-      if (collapsed.has(reason)) return "";
-      collapsed.add(reason);
-      const count = DECISIONS.filter(x => x.term && x.term.c === d.term.c).length;
-      return `${head}<div class="q skipped"><b>${esc(d.group)} terms (${count} questions)</b> Skipped. ${esc(reason)}</div>`;
-    }
-    if (reason) return `${head}<div class="q skipped"><b>${num}. ${esc(val(d.title, ch))}</b> Skipped. ${esc(reason)}</div>`;
-    const main = val(d.main, ch), other = val(d.other, ch);
-    const sh = d.sub && d.sub !== lastSub ? `<div class="sub-h ${d.sub}"><b>${SUB_NAME[d.sub]}</b><span>${esc(SUB_LINE[d.sub])}</span></div>` : "";
-    if (d.sub) lastSub = d.sub;
-    return `${head}${gh}${sh}<div class="q" id="q-${d.id}">
-      <h2>${num}. ${esc(val(d.title, ch))}</h2>
-      <div class="cards side" role="radiogroup" aria-label="${esc(val(d.title, ch))}">${main.map(id => card(d, id, ch, true)).join("")}</div>
-      ${other.length ? `<details class="others" ${other.includes(ch[d.id]) ? "open" : ""}><summary>${esc(d.otherLabel)}</summary><div class="cards">${other.map(id => card(d, id, ch, false)).join("")}</div></details>` : ""}
-    </div>`;
-  }).join("");
-  const doneSteps = FLOW.map((_, s) => { const ds = DECISIONS.filter(d => d.step === s); return ds.every(d => d.skip(ch) || ch[d.id] !== undefined); });
-  const answered = DECISIONS.filter(d => ch[d.id] !== undefined).length;
-  $("#left").innerHTML = `
-    <p class="layer2" style="margin:0 0 10px"><a href="start.html" data-page>How the planner works</a></p>
-    ${answered === 0 ? `<p class="layer2" style="margin:0 0 12px">Start by choosing what your team receives. The draft updates as you answer.</p>` : ""}
-    <ol class="steps" aria-label="Steps">${FLOW.map((s, i) => `<li class="${i === cur.step && !complete ? "here" : doneSteps[i] ? "done" : ""}">${i + 1}. ${esc(s)}</li>`).join("")}</ol>
-    ${namesPanel()}
-    <p class="keyline"><span class="recd" style="margin-left:0">★ Recommended</span> = lowest combined risk across Hong Kong, Finland and China, given your earlier answers (for country terms: lowers risk or tax). <span class="std" style="margin-left:0">Standard</span> = the agreed term sheet.</p>
-    ${body}
-    ${complete ? `<div class="done-note">All questions answered. Review the draft and fill in the highlighted blanks before sharing it with your advisers.</div>` : ""}
-    <div class="nav"><span class="small muted">${answered} answered${answered ? ` · <button class="linkbtn" id="startover" type="button">Start over</button>` : ""}</span>${complete ? "" : `<span><button class="btn" id="rec">Use the recommended answers for the rest</button> <button class="btn" id="std">Use the standard answers</button></span>`}</div>
-    <p class="layer2">Country terms exist for Finland and China only. Hong Kong employees are covered by the general terms (Hong Kong law).</p>
-    <p class="layer2"><b>About this tool.</b> A drafting and comparison aid for equity plans of a group with a Hong Kong parent company and staff in Hong Kong, Finland and mainland China. It is a draft generator, not legal or tax advice: have the result reviewed by counsel in each country. Risk ratings and tax figures come from desk research (some sources were only partly readable) and are marked with a confidence level where known. References name the statute, guidance or public source where one is cited; "Research notes" means the point comes from desk research without a single public citation.</p>`;
-  document.querySelectorAll("#left input[type=radio]").forEach(r => r.onchange = () => {
-    state.choice[r.name] = r.value; sanitize(); update({ jump: true });
-    const w = walk(state.choice), n = w.length;
-    if (n > lastCount) { const target = [...w].reverse().find(x => !x.reason); const el = target && document.getElementById("q-" + target.d.id); if (el) el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" }); }
-    lastCount = n;
+let activeDecisionId = null, reviewing = false, applicableCount, showProgressNote = false;
+
+function focusBuilderHeading(id) {
+  const heading = document.getElementById(id);
+  if (!heading) return;
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: "center" });
+}
+function localBuilderLink(target, label) {
+  return `<a class="builder-mobile-jump" href="${linkWith(location.pathname, { go: target })}" data-builder-scroll="${target}">${label}</a>`;
+}
+function bindBuilderScroll(panel) {
+  document.querySelectorAll(`${panel} [data-builder-scroll]`).forEach(link => link.onclick = event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    focusBuilderHeading(link.dataset.builderScroll);
   });
-  // sliders: dragging updates the contract live; releasing also selects the option the slider belongs to
+}
+function showDecision(id) {
+  if (id && !builderDecisions(state.choice).some(d => d.id === id)) return;
+  activeDecisionId = id;
+  reviewing = !id;
+  renderLeft(); renderRight();
+  focusBuilderHeading("question-title");
+}
+function renderLeft() {
+  const ch = state.choice;
+  const { questions, current: cur, previous, next, answered, continueLabel } = builderFlow(ch, activeDecisionId, reviewing);
+  if (applicableCount !== undefined && applicableCount !== questions.length) showProgressNote = true;
+  applicableCount = questions.length;
+  const namesOpen = $("#left .names")?.open ?? false;   // closed until asked for: the first question comes first
+  const historyOpen = $("#left .answer-history")?.open ?? false;
+  const quickOpen = $("#left .quick-fill")?.open ?? false;
+  const draft = withDefaults(ch);
+  const question = cur ? (() => {
+    const title = val(cur.title, draft), main = val(cur.main, draft), other = val(cur.other, draft);
+    const selected = ch[cur.id], stage = [FLOW[cur.step], cur.group].filter(Boolean).join(" · ");
+    const options = ids => ids.map(id => card(cur, id, draft, true)).join("");
+    return `<div class="question-stage">${esc(stage)}</div>
+      <div class="q" id="q-${cur.id}">
+        <h2 class="question-title" id="question-title" tabindex="-1">${esc(title)}</h2>
+        <p class="small muted">${selected === undefined ? "Choose an option or continue with the default shown in the draft." : "Your choice is included in this link."}</p>
+        <div class="cards option-grid" role="radiogroup" aria-labelledby="question-title">${options(main)}</div>
+        ${other.length ? `<details class="others" ${other.includes(selected) ? "open" : ""}><summary>${esc(cur.otherLabel)}</summary><div class="cards">${options(other)}</div></details>` : ""}
+        <div class="question-actions">${previous ? `<button class="btn" type="button" data-edit="${previous.id}">Previous</button>` : "<span></span>"}
+          <button class="btn primary" type="button" id="continue-decision">${continueLabel}</button></div>
+        ${localBuilderLink("preview-title", "See the draft")}
+      </div>`;
+  })() : `<h2 class="question-title" id="question-title" tabindex="-1">Review your draft</h2>
+    <p class="done-note">${answered.length === questions.length ? "All applicable decisions have answers." : `${questions.length - answered.length} applicable decisions still use defaults.`} Review the draft and its highlighted blanks.</p>
+    <div class="question-actions">${previous ? `<button class="btn" type="button" data-edit="${previous.id}">Previous</button>` : ""}<a href="contract.html" data-page>Review the full draft →</a></div>
+    ${localBuilderLink("preview-title", "See the draft")}`;
+  $("#left").innerHTML = `
+    <h1 class="builder-heading" tabindex="-1">Builder</h1>
+    <div class="builder-progress"><strong>${answered.length} answered of ${questions.length} applicable</strong><div class="builder-progress-actions"><a href="terms.html" data-page>See all terms</a>${answered.length ? `<button class="linkbtn" id="startover" type="button">Start over</button>` : ""}</div></div>
+    ${showProgressNote ? '<p class="builder-progress-note">The award type and country terms can change which questions apply.</p>' : ""}
+    ${namesPanel(namesOpen)}
+    ${question}
+    ${answered.length ? `<details class="answer-history" ${historyOpen ? "open" : ""}><summary>Review your answers (${answered.length})</summary><ul>${answered.map(d => `<li><button type="button" class="answer-edit" data-edit="${d.id}">${esc(val(d.title, draft))}<strong>${esc(d.opts[ch[d.id]].label)}</strong></button></li>`).join("")}</ul></details>` : ""}
+    ${answered.length < questions.length ? `<details class="quick-fill" ${quickOpen ? "open" : ""}><summary>Fill remaining decisions</summary><p class="small muted">The standard choices follow the term sheet. Recommended choices reflect the tool's desk research.</p>
+      <button class="btn" type="button" id="std">Use standard choices</button> <button class="btn" type="button" id="rec">Use recommended choices</button></details>` : ""}`;
+  document.querySelectorAll("#left [data-edit]").forEach(b => b.onclick = () => showDecision(b.dataset.edit));
+  const continueButton = $("#continue-decision");
+  if (continueButton) continueButton.onclick = () => showDecision(next?.id);
+  bindBuilderScroll("#left");
+  document.querySelectorAll("#left input[type=radio]").forEach(r => r.onchange = () => {
+    activeDecisionId = r.name;
+    state.choice = applyBuilderChoice(state.choice, r.name, r.value);
+    update();
+    $("#left input[type=radio]:checked")?.focus({ preventScroll: true });
+  });
   document.querySelectorAll("#left input[data-slider]").forEach(sl => {
     sl.oninput = () => {
       const p = new URLSearchParams(location.hash.slice(1)); p.set(sl.dataset.slider, sl.value); history.replaceState(null, "", "#" + p.toString());
-      sl.nextElementSibling.textContent = sl.value + sl.dataset.unit; renderRight({ jump: true });
+      sl.nextElementSibling.textContent = sl.value + sl.dataset.unit; renderRight(); syncBuilderLinks();
     };
-    sl.onchange = () => { state.choice[sl.dataset.dec] = sl.dataset.opt; sanitize(); update({ jump: true }); };
+    sl.onchange = () => {
+      activeDecisionId = sl.dataset.dec;
+      state.choice = applyBuilderChoice(state.choice, sl.dataset.dec, sl.dataset.opt);
+      update();
+      $(`#left input[data-slider="${sl.dataset.slider}"]`)?.focus({ preventScroll: true });
+    };
   });
   document.querySelectorAll("#left input[data-name]").forEach(inp => inp.oninput = () => {
     const p = new URLSearchParams(location.hash.slice(1)); inp.value.trim() ? p.set(inp.dataset.name, inp.value) : p.delete(inp.dataset.name);
-    history.replaceState(null, "", "#" + p.toString()); renderRight(); document.querySelectorAll("a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
+    history.replaceState(null, "", "#" + p.toString()); renderRight(); syncBuilderLinks();
   });
-  const so = $("#startover"); if (so) so.onclick = () => { if (!confirm("Clear all your answers and start a new plan?")) return; forgetPlan(); state.choice = {}; history.replaceState(null, "", location.pathname + location.search); update(); lastCount = 0; };
-  const sb = $("#std"); if (sb) sb.onclick = () => { fillStandard(); update(); };
-  const rb = $("#rec"); if (rb) rb.onclick = () => { fillRecommended(); update(); };
-  lastCount = list.length;
+  const startOver = $("#startover");
+  if (startOver) startOver.onclick = () => {
+    if (!confirm("Clear the saved plan in this browser and start a new one?")) return;
+    resetBuilderPlan();
+    activeDecisionId = null;
+    reviewing = false;
+    applicableCount = undefined;
+    showProgressNote = false;
+    update();
+    focusBuilderHeading("question-title");
+  };
+  const fill = action => {
+    action();
+    activeDecisionId = null;
+    reviewing = false;
+    update();
+    focusBuilderHeading("question-title");
+  };
+  const sb = $("#std"); if (sb) sb.onclick = () => fill(fillStandard);
+  const rb = $("#rec"); if (rb) rb.onclick = () => fill(fillRecommended);
+  document.querySelectorAll("#left a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
 }
 
 /* Compatibility scorecard: one tile per market, details for the selected market. */
@@ -349,7 +397,7 @@ function scorecard(ch) {
     <div class="score">
     <div class="tabhint">Risks by market. Select a tab to list the risks for that market:</div>
     <div class="tabbar" role="tablist" aria-label="Show risks for">${Object.keys(JUR).map(j => `<button type="button" role="tab" class="tab ${res[j].color}" id="tab-${j}" data-j="${j}" aria-selected="${j === v}" aria-controls="risk-panel" tabindex="${j === v ? 0 : -1}">
-      <span class="tn"><i class="dot"></i>${JUR[j]}</span><span class="tc">${counts(j)}</span></button>`).join("")}</div>
+      <span class="tn"><i class="dot"></i>${JUR[j]}</span><span class="tab-count">${counts(j)}</span></button>`).join("")}</div>
     <div class="sdet" id="risk-panel" role="tabpanel" aria-labelledby="tab-${v}" aria-live="polite">
       <div class="phead">${JUR[v]}: ${a.score === null ? "no answers yet" : `score ${a.score}, ${a.label.toLowerCase()}`}</div>
       ${a.score === null ? `<p class="muted">Answer a question to see how your choices fit ${JUR[v]}.</p>` : `
@@ -360,45 +408,38 @@ function scorecard(ch) {
     <p class="formula">Score = 100 minus 3 per low, 10 per medium and 30 per high problem, over the ${answered} question${answered === 1 ? "" : "s"} answered so far. Red if any high problem or below 50; yellow if any medium or below 80; otherwise green. Based only on the research notes behind this tool; not a legal clearance.</p></div>`;
 }
 
-let prev = {}, prevNotice = "";
-/* Move the contract pane to the clause a choice just changed (side-by-side layout only; the stacked layout is left alone). */
-function jumpTo(panel, el) {
-  if (!el || !matchMedia("(min-width: 961px)").matches) return;
-  const bar = panel.querySelector(".sticky-scores");
-  panel.scrollTo({ top: Math.max(0, el.offsetTop - (bar ? bar.offsetHeight : 0) - 10), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-}
-function renderRight(opts) {
-  const ch = state.choice, t = compose(ch), panel = $("#right"), keep = panel.scrollTop;
-  const rows = CLAUSES.map(([id, title]) => {
-    const set = clauseBy(id).some(k => ch[k] !== undefined) || t._x.has(id);
-    return { id, title, html: t[id], set };
-  });
-  const n = Object.keys(ch).length, noticeHtml = grantNoticeHtml(ch);
+const decisionClauses = d => new Set([...d.by, ...(AFFECTS[d.id] || [])]);
+
+/* Move the contract pane to a section in the full preview. */
+function renderRight() {
+  const ch = state.choice, draft = withDefaults(ch), t = compose(draft), panel = $("#right"), keep = panel.scrollTop;
+  const risksOpen = $("#risk-preview")?.open;
+  const fullOpen = $("#full-preview")?.open;
+  const unresolved = builderDecisions(ch).filter(d => ch[d.id] === undefined);
+  const rows = CLAUSES.map(([id, title]) => ({
+    id, title, html: t[id], pending: unresolved.some(d => decisionClauses(d).has(id))
+  }));
+  const clause = c => `<div class="clause ${c.pending ? "default" : "set"}"><h4>${esc(c.title)}${c.pending ? '<span class="tag">Uses defaults</span>' : ""}</h4><p>${c.html}</p></div>`;
+  const current = reviewing ? undefined : currentDecision(ch, activeDecisionId);
+  const affected = current ? rows.filter(c => decisionClauses(current).has(c.id)) : [];
+  const noticeHtml = grantNoticeHtml(draft);
   panel.innerHTML = `
-    ${scorecard(ch)}
-    <div class="toolbar"><button class="btn" id="copy">Copy plan and notice</button><button class="btn" id="dlplan">Download plan .md</button><button class="btn" id="dlnotice">Download notice .md</button><button class="btn" id="dlall">Download both</button></div>
-    <div class="small muted">Jump to: <button class="linkbtn" type="button" data-jump="plan-doc">The Plan</button> · <button class="linkbtn" type="button" data-jump="grant-doc">The Grant Notice</button></div>
-    <h2 id="plan-doc">Part 1: The Plan</h2>
-    <div class="small muted">Written once and reused for every employee: nothing in it is personal, so it does not have to be rewritten per grant. ${n ? n + " choice" + (n > 1 ? "s" : "") + " made" : "Nothing chosen yet"}; everything else shows the standard terms.</div>
-    <div class="legend"><span><i style="background:var(--accent)"></i>Shaped by your choices</span><span><i style="background:#c9cfdb"></i>Standard terms, not yet chosen</span></div>
-    ${rows.map(c => {
-      const changed = prev[c.id] !== undefined && prev[c.id] !== c.html && c.set;
-      return `<div class="clause ${c.set ? "set" : "default"} ${changed ? "flash" : ""}" id="cl-${c.id}"><h4>${esc(c.title)}<span class="tag">${c.set ? "your choices" : "standard"}</span></h4><p>${c.html}</p></div>`;
-    }).join("")}
-    <h2 id="grant-doc" class="part2">Part 2: The Grant Notice</h2>
-    <div class="small muted">One short page per employee: only what is personal to them (who, how many, when, at what price). It refers to the Plan for everything else.</div>
-    ${noticeHtml}
-    <p class="small muted">Yellow text <span class="ph">[like this]</span> is a blank to fill in.</p>`;
-  const changedClause = panel.querySelector(".clause.flash"), noticeChanged = prevNotice !== "" && prevNotice !== noticeHtml;
-  prev = Object.fromEntries(rows.map(c => [c.id, c.html])); prevNotice = noticeHtml;
-  panel.scrollTop = keep;   // rebuilding the pane must not throw the reader back to the top
-  if (opts && opts.jump) jumpTo(panel, changedClause || (noticeChanged ? document.getElementById("grant-doc") : null));
-  document.querySelectorAll("#right [data-jump]").forEach(b => b.onclick = () => { const el = document.getElementById(b.dataset.jump); if (!el) return; if (matchMedia("(min-width: 961px)").matches) jumpTo(panel, el); else el.scrollIntoView({ behavior: "smooth" }); });
-  document.querySelectorAll("#right .declink").forEach(b => b.onclick = () => {
-    const el = document.getElementById("q-" + b.dataset.q); if (!el) return;
-    el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
-    el.classList.remove("flashq"); void el.offsetWidth; el.classList.add("flashq");
-  });
+    <h2 class="question-stage" id="preview-title" tabindex="-1">Draft preview</h2>
+    ${localBuilderLink("question-title", "Back to the question")}
+    ${affected.length ? `<div class="impact"><h3>Clauses affected by this decision</h3>${affected.map(clause).join("")}</div>` : ""}
+    <a class="linkbtn" href="${pageHref("contract.html")}">Open Contract text →</a>
+    <details class="preview-disclosure" id="risk-preview" ${risksOpen ? "open" : ""}><summary>Compatibility by market</summary>${scorecard(ch)}</details>
+    <details class="preview-disclosure" id="full-preview" ${fullOpen ? "open" : ""}><summary>Full plan and Grant Notice</summary>
+      <h2 id="plan-doc">Part 1: The Plan</h2>
+      <p class="small muted">${unresolved.length ? `${unresolved.length} applicable decisions still use defaults.` : "All applicable decisions have answers."}</p>
+      ${rows.map(clause).join("")}
+      <h2 id="grant-doc" class="part2">Part 2: The Grant Notice</h2>
+      ${noticeHtml}
+      <p class="small muted">Yellow text <span class="ph">[like this]</span> is a blank to fill in.</p>
+    </details>`;
+  bindBuilderScroll("#right");
+  panel.scrollTop = keep;
+  document.querySelectorAll("#right .declink").forEach(b => b.onclick = () => showDecision(b.dataset.q));
   const order = Object.keys(JUR);
   const pick = (j, focus) => { state.view = j; writeHash(); syncBuilderLinks(); const k = panel.scrollTop; renderRight(); panel.scrollTop = k; if (focus) { const t = document.getElementById("tab-" + j); if (t) t.focus(); } };
   document.querySelectorAll("#right .tab").forEach(b => {
@@ -409,24 +450,16 @@ function renderRight(opts) {
       if (e.key === "ArrowLeft") { e.preventDefault(); pick(order[(i + order.length - 1) % order.length], true); }
     };
   });
-  const save = (name, text) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" })); a.download = name; a.click(); URL.revokeObjectURL(a.href); };
-  $("#copy").onclick = () => navigator.clipboard && navigator.clipboard.writeText(toText(rows) + "\n\n---\n\n" + grantNoticeText(ch)).then(() => { const b = $("#copy"), old = b.textContent; b.textContent = "Copied"; setTimeout(() => b.textContent = old, 1200); });
-  $("#dlplan").onclick = () => save("esop-plan.md", toText(rows));
-  $("#dlnotice").onclick = () => save("esop-grant-notice.md", grantNoticeText(ch));
-  $("#dlall").onclick = () => { save("esop-plan.md", toText(rows)); setTimeout(() => save("esop-grant-notice.md", grantNoticeText(ch)), 300); };
 }
 function strip(h) { const d = document.createElement("div"); d.innerHTML = h.replace(/<br>/g, "\n"); return d.textContent; }
-function toText(rows) {
-  const ch = state.choice;
-  const picks = DECISIONS.filter(d => ch[d.id] !== undefined).map(d => `- ${val(d.title, ch)} ${d.opts[ch[d.id]].label}`);
-  return `# Equity plan rules (generated by the ESOP builder)\n\nDRAFT: not legal advice. These rules are written once and reused; each employee receives a separate short Grant Notice.\n\nChoices:\n${picks.join("\n") || "- none yet"}\n\n` + rows.map(c => `## ${c.title}\n\n${strip(c.html.replace(/<b>/g, "**").replace(/<\/b>/g, "**"))}\n`).join("\n");
-}
-
 function syncBuilderLinks() {
   document.querySelectorAll("a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
+  document.querySelectorAll("[data-builder-scroll]").forEach(a => a.href = linkWith(location.pathname, { go: a.dataset.builderScroll }));
 }
-function update(opts) { writeHash(); { const co = new URLSearchParams(location.hash.slice(1)).get("co"); $("#logo").textContent = (co ? co + " · " : "") + "ESOP tool"; } renderLeft(); renderRight(opts); syncBuilderLinks(); }
+function update() { writeHash(); { const co = new URLSearchParams(location.hash.slice(1)).get("co"); $("#logo").textContent = (co ? co + " · " : "") + "ESOP tool"; } renderLeft(); renderRight(); syncBuilderLinks(); }
 readHash(); update();
+const builderTarget = getParam("go", "");
+if (["preview-title", "question-title"].includes(builderTarget)) focusBuilderHeading(builderTarget);
 </script>
 </body>
 </html>
