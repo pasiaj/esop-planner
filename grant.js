@@ -53,7 +53,7 @@ function composeGrantNotice(plan, market = state.view) {
     ? "The Company and the Participant sign this Grant Notice, on paper or as a deed, with the Plan and any Country Schedule attached."
     : a === "click"
       ? "The Participant accepts by ticking the acceptance box next to this Grant Notice, which links to the Plan and any Country Schedule."
-      : `By accepting this Grant Notice by verified e-signature, the Participant agrees to the Plan and any Country Schedule attached, confirms having received them at least ${PH("14")} days before accepting, and confirms having read the key terms above. The offer lapses if it is not accepted within ${PH("30")} days.`;
+      : `By accepting this Grant Notice by verified e-signature, the Participant agrees to the Plan and any Country Schedule attached and confirms having received them at least ${PH("14")} days before accepting. The offer lapses if it is not accepted within ${PH("30")} days.`;
   return { title: "Grant Notice", intro: `This Grant Notice is issued under the ⟦CO⟧ equity plan (the "Plan"). The rules of the Plan are in the Plan document; this Notice contains only the terms that are personal to the Participant. Capitalised words have the meanings given in the Plan.`, rows, keyTerms, acceptance, sign: a === "wetink" ? ["For the Company", "Participant"] : ["Accepted by the Participant"] };
 }
 
@@ -61,11 +61,11 @@ function grantNoticeHtml(ch) {
   const g = composeGrantNotice(ch), h = s => fillNames(s);
   return `<div class="gn"><h3 class="gn-t">${esc(g.title)}</h3><p>${h(g.intro)}</p>
     <table class="gn-tab"><tbody>${g.rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${h(v)}</td></tr>`).join("")}</tbody></table>
-    <div class="gn-kt"><b>Key terms in plain words</b><ul>${g.keyTerms.map(([k, v]) => `<li><b>${esc(k)}.</b> ${esc(v)}</li>`).join("")}</ul></div>
     <p class="gn-ac"><b>Acceptance.</b> ${h(g.acceptance)}</p>
-    <div class="gn-sg">${g.sign.map(s => `<div><span>${esc(s)}</span><i></i><small>Name, date</small></div>`).join("")}</div></div>`;
+    <div class="gn-sg">${g.sign.map(s => `<div><span>${esc(s)}</span><i></i><small>Name, date</small></div>`).join("")}</div>
+    <div class="gn-kt"><b>Key terms in plain words</b><ul>${g.keyTerms.map(([k, v]) => `<li><b>${esc(k)}.</b> ${esc(v)}</li>`).join("")}</ul></div></div>`;
 }
 function grantNoticeText(ch) {
   const g = composeGrantNotice(ch), plain = s => { const d = document.createElement("div"); d.innerHTML = fillNames(s.replace(/<br>/g, "\n")); return d.textContent; };
-  return `# ${g.title}\n\n${plain(g.intro)}\n\n` + g.rows.map(([k, v]) => `- **${k}:** ${plain(v)}`).join("\n") + `\n\n## Key terms in plain words\n\n` + g.keyTerms.map(([k, v]) => `- **${k}.** ${v}`).join("\n") + `\n\n## Acceptance\n\n${plain(g.acceptance)}\n\n` + g.sign.map(s => `${s}: ______________________  Name, date: ____________`).join("\n") + "\n";
+  return `# ${g.title}\n\n${plain(g.intro)}\n\n` + g.rows.map(([k, v]) => `- **${k}:** ${plain(v)}`).join("\n") + `\n\n## Acceptance\n\n${plain(g.acceptance)}\n\n` + g.sign.map(s => `${s}: ______________________  Name, date: ____________`).join("\n") + `\n\n## Key terms in plain words\n\n` + g.keyTerms.map(([k, v]) => `- **${k}.** ${v}`).join("\n") + "\n";
 }
