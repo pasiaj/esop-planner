@@ -8,14 +8,14 @@ const KEY = "esop-planner-plan";
 const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 
 function page(hash = "", store = new Map()) {
-  const location = { hash, pathname: "/index.html", search: "" };
+  const location = { hash, pathname: "/builder.html", search: "" };
   const writes = [];
   const context = vm.createContext({
     URLSearchParams, location,
     history: {
       replaceState: (_state, _title, url) => {
         writes.push(url);
-        location.hash = new URL(url, "https://planner.example/index.html").hash;
+        location.hash = new URL(url, "https://planner.example/builder.html").hash;
       }
     },
     localStorage: {

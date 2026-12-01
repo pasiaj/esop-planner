@@ -53,7 +53,7 @@ function operationsView(plan, staff, done, hide) {
   return { setup, later: later.filter(group => group.total), progress: { completed: setup.completed, total: setup.total } };
 }
 function decisionLinks(ids) {
-  return (ids || []).map(id => { const d = byId(id); if (!d) return ""; const n = DECISIONS.indexOf(d) + 1; const o = CH[id] !== undefined ? d.opts[CH[id]] : null; return `<a href="${pageHref("index.html")}" title="Open the builder">Decision ${n}${o ? ": " + esc(o.label) : ""}</a>`; }).filter(Boolean).join(" · ");
+  return (ids || []).map(id => { const d = byId(id); if (!d) return ""; const n = DECISIONS.indexOf(d) + 1; const o = CH[id] !== undefined ? d.opts[CH[id]] : null; return `<a href="${pageHref("builder.html")}" title="Open the builder">Decision ${n}${o ? ": " + esc(o.label) : ""}</a>`; }).filter(Boolean).join(" · ");
 }
 function renderControls() {
   const s = staffSel();
