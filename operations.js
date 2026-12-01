@@ -19,15 +19,38 @@ const TRIG = [
   ["other", "Ongoing housekeeping", "Records, data and reviews."]
 ];
 const LS_KEY = "esop-ops-done";
-const doneMap = () => { try { return JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch (e) { return {}; } };
+function doneMap() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LS_KEY) || "{}");
+    return saved && typeof saved === "object" && !Array.isArray(saved) && Object.values(saved).every(value => value === 1)
+      ? saved : {};
+  } catch (e) {
+    return {};
+  }
+}
 function setDone(id, v) { const m = doneMap(); if (v) m[id] = 1; else delete m[id]; try { localStorage.setItem(LS_KEY, JSON.stringify(m)); } catch (e) { /* storage unavailable */ } }
-const staffSel = () => getParam("st", "hk,fi,cn").split(",").filter(Boolean);
-const hideDone = () => getParam("hd", "0") === "1";
 const CNAME = { hk: "Hong Kong", fi: "Finland", cn: "China" };
+const staffSel = () => getParam("st", "hk,fi,cn").split(",").filter(c => Object.hasOwn(CNAME, c));
+const hideDone = () => getParam("hd", "0") === "1";
 
-function applicable() {
-  const s = staffSel();
-  return OPS.filter(a => (!a.c || s.includes(a.c)) && (!a.test || a.test(a.c === "cn" ? awardForMarket(CH, a.c) : CH)));
+function applicable(plan, staff) {
+  if (!staff.length) return [];
+  return OPS.filter(duty => (!duty.c || staff.includes(duty.c)) && (!duty.test || duty.test(plan)));
+}
+
+function operationsView(plan, staff, done, hide) {
+  const duties = applicable(plan, staff);
+  const section = ([key, title, description]) => {
+    const matching = duties.filter(duty => duty.trig === key);
+    const completed = matching.filter(duty => done[duty.id]).length;
+    const visible = matching.filter(duty => !hide || !done[duty.id])
+      .sort((a, b) => Number(!!a.c) - Number(!!b.c) || String(a.c).localeCompare(String(b.c)));
+    const message = !matching.length ? "No duties apply to these filters."
+      : !visible.length ? "All duties in this section are marked complete." : "";
+    return { key, title, description, visible, completed, total: matching.length, message };
+  };
+  const [setup, ...later] = TRIG.map(section);
+  return { setup, later: later.filter(group => group.total), progress: { completed: setup.completed, total: setup.total } };
 }
 function decisionLinks(ids) {
   return (ids || []).map(id => { const d = byId(id); if (!d) return ""; const n = DECISIONS.indexOf(d) + 1; const o = CH[id] !== undefined ? d.opts[CH[id]] : null; return `<a href="${pageHref("index.html")}" title="Open the builder">Decision ${n}${o ? ": " + esc(o.label) : ""}</a>`; }).filter(Boolean).join(" · ");
@@ -44,44 +67,55 @@ function renderControls() {
   document.getElementById("prt").onclick = () => window.print();
   document.getElementById("csv").onclick = exportCsv;
 }
+function operationsCsv(plan, staff, done) {
+  const q = value => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  const duties = applicable(plan, staff);
+  const rows = [["Trigger", "Applies to", "Action", "What", "Who", "When", "Needed because", "Source", "Confidence", "Done", "Decisions"]];
+  for (const [key, name] of TRIG) {
+    for (const a of duties.filter(duty => duty.trig === key)) {
+      rows.push([name, a.c ? CNAME[a.c] : "Company", a.title, a.what, a.who, a.when, a.because, a.src, a.conf, done[a.id] ? "yes" : "no", (a.ids || []).join(", ")]);
+    }
+  }
+  return rows.map(row => row.map(q).join(",")).join("\n");
+}
 function exportCsv() {
-  const dm = doneMap(), q = s => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
-  const rows = [["Trigger", "Applies to", "Action", "What", "Who", "When", "Needed because", "Source", "Confidence", "Done"]];
-  for (const [k, name] of TRIG) for (const a of applicable().filter(x => x.trig === k)) rows.push([name, a.c ? CNAME[a.c] : "Company", a.title, a.what, a.who, a.when, a.because || "", a.src || "", a.conf || "", dm[a.id] ? "yes" : "no"]);
-  const blob = new Blob([rows.map(r => r.map(q).join(",")).join("\n")], { type: "text/csv" });
+  const blob = new Blob([operationsCsv(CH, staffSel(), doneMap())], { type: "text/csv" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "esop-running-the-plan.csv"; a.click(); URL.revokeObjectURL(a.href);
 }
+
+const sentences = typeof Intl.Segmenter === "function" ? new Intl.Segmenter("en", { granularity: "sentence" }) : null;
+function sourceLinks(source) {
+  return (source || "not stated").split(/(https?:\/\/[^\s;)<>]+)/g).map((part, i) => {
+    if (i % 2 === 0) return esc(part);
+    const host = new URL(part).hostname.replace(/^www\./, "");
+    return `<a href="${esc(part)}">${esc(host)}</a><span class="ops-print-url"> (${esc(part)})</span>`;
+  }).join("");
+}
 function card(a, dm, heading) {
-  const isDone = !!dm[a.id];
+  const isDone = !!dm[a.id], links = decisionLinks(a.ids);
+  const first = sentences?.segment(a.what).containing(0)?.segment ?? a.what;
+  const more = a.what.slice(first.length).trim();
   return `<article class="op ${isDone ? "done" : ""}" id="a-${a.id}"><label class="opt"><input type="checkbox" data-id="${a.id}" ${isDone ? "checked" : ""} aria-label="Mark complete: ${esc(a.title)}"></label>
     <div class="opb"><${heading}>${esc(a.title)}</${heading}>
-      <dl class="ops-duty-details">
-        <div><dt>Applies to</dt><dd>${a.c ? CNAME[a.c] : "Company"}</dd></div>
-        <div><dt>Owner</dt><dd>${esc(a.who)}</dd></div>
-        <div><dt>When</dt><dd>${esc(a.when)}</dd></div>
-      </dl>
-      <p>${esc(a.what)}</p>
-      ${a.because ? `<p class="small muted"><b>Needed because:</b> ${esc(a.because)}${a.ids && a.ids.length ? " · " + decisionLinks(a.ids) : ""}</p>` : ""}
-      <p class="small muted src">Source: ${esc(a.src || "not stated")} ${a.conf ? `<span class="cf">confidence ${esc(a.conf)}</span>` : ""}</p></div></article>`;
+      <p class="ops-duty-meta"><b>Applies to</b> ${a.c ? CNAME[a.c] : "Company"} · <b>Owner</b> ${esc(a.who)} · <b>When</b> ${esc(a.when)}</p>
+      <p>${esc(first.trim())}</p>
+      <details class="ops-evidence">
+        <summary>Why and source</summary>
+        ${more ? `<p>${esc(more)}</p>` : ""}
+        ${a.because ? `<p><b>Needed because</b> ${esc(a.because)}</p>` : ""}
+        ${links ? `<p><b>Decisions</b> ${links}</p>` : ""}
+        <p><b>Source</b> ${sourceLinks(a.src)} ${a.conf ? `· <b>Confidence</b> ${esc(a.conf)}` : ""}</p>
+      </details></div></article>`;
 }
 
-function orderedDuties(duties) {
-  return duties.slice().sort((a, b) => Number(!!a.c) - Number(!!b.c) || String(a.c).localeCompare(String(b.c)));
-}
-
-function renderDuties(duties, dm, hide, heading) {
-  const visible = orderedDuties(duties).filter(a => !hide || !dm[a.id]);
-  if (!duties.length) return '<p class="muted">No duties apply to these filters.</p>';
-  if (!visible.length) return '<p class="muted">All duties in this section are marked complete.</p>';
-  return `<div class="oplist">${visible.map(a => card(a, dm, heading)).join("")}</div>`;
+function renderDuties(group, dm, heading) {
+  if (group.message) return `<p class="muted">${group.message}</p>`;
+  return `<div class="oplist">${group.visible.map(a => card(a, dm, heading)).join("")}</div>`;
 }
 
 function render() {
-  const all = applicable(), dm = doneMap(), hide = hideDone();
-  const byTrigger = new Map(TRIG.map(([key]) => [key, []]));
-  all.forEach(duty => byTrigger.get(duty.trig)?.push(duty));
-  const setup = byTrigger.get("setup"), completed = setup.filter(a => dm[a.id]).length;
-  const laterTriggers = TRIG.filter(([key]) => key !== "setup" && byTrigger.get(key).length);
+  const dm = doneMap();
+  const { setup, later, progress } = operationsView(CH, staffSel(), dm, hideDone());
   renderControls();
 
   document.getElementById("t-setup").innerHTML = `
@@ -90,28 +124,26 @@ function render() {
         <h2 id="setup-title" tabindex="-1">Before the first grant</h2>
         <p>Start with approvals, documents, funding and payroll arrangements that apply to your plan.</p>
       </div>
-      ${laterTriggers.length ? '<a href="#later" class="ops-jump" data-target="later" data-focus="later-title">Browse later duties</a>' : ""}
+      ${later.length ? `<a href="${linkWith("operations.html", { go: "later" })}" class="ops-jump" data-target="later" data-focus="later-title">Browse later duties</a>` : ""}
     </div>
-    ${setup.length ? `<div class="ops-progress">
-      <label for="setup-progress"><strong>${completed} of ${setup.length}</strong> setup duties marked complete</label>
-      <progress id="setup-progress" value="${completed}" max="${setup.length}"></progress>
+    ${progress.total ? `<div class="ops-progress">
+      <label for="setup-progress"><strong>${progress.completed} of ${progress.total}</strong> setup duties marked complete</label>
+      <progress id="setup-progress" value="${progress.completed}" max="${progress.total}"></progress>
     </div>` : ""}
     <p class="small muted">Checkmarks are kept in this browser. Download the checklist to share progress.</p>
-    ${renderDuties(setup, dm, hide, "h3")}`;
+    ${renderDuties(setup, dm, "h3")}`;
 
-  document.getElementById("overview").innerHTML = laterTriggers.length ? `
+  document.getElementById("overview").innerHTML = later.length ? `
     <nav class="ops-trigger-list" aria-label="Later duties by event">
-      ${laterTriggers.map(([key, name]) => {
-        const duties = byTrigger.get(key), done = duties.filter(a => dm[a.id]).length;
-        return `<a href="#t-${key}" class="tt" data-target="t-${key}" data-focus="title-${key}"><b>${esc(name)}</b><span>${done} of ${duties.length} complete</span></a>`;
-      }).join("")}
-    </nav>` : '<p class="muted">No later duties apply to these filters.</p>';
+      ${later.map(({ key, title, completed, total }) =>
+        `<a href="${linkWith("operations.html", { go: "t-" + key })}" class="tt" data-target="t-${key}" data-focus="title-${key}"><b>${esc(title)}</b><span>${completed} of ${total} complete</span></a>`).join("")}
+    </nav>` : '<p class="muted">No duties apply to these filters.</p>';
 
-  document.getElementById("list").innerHTML = laterTriggers.map(([key, title, description]) => `
-    <section class="section ops-trigger" id="t-${key}" aria-labelledby="title-${key}">
-      <h3 id="title-${key}" tabindex="-1">${esc(title)}</h3>
-      <p class="muted">${esc(description)}</p>
-      ${renderDuties(byTrigger.get(key), dm, hide, "h4")}
+  document.getElementById("list").innerHTML = later.map(group => `
+    <section class="section ops-trigger" id="t-${group.key}" aria-labelledby="title-${group.key}">
+      <h3 id="title-${group.key}" tabindex="-1">${esc(group.title)}</h3>
+      <p class="muted">${esc(group.description)}</p>
+      ${renderDuties(group, dm, "h4")}
     </section>`).join("");
 
   document.querySelectorAll("input[data-id]").forEach(input => input.onchange = () => {
@@ -135,5 +167,17 @@ function init() {
   document.getElementById("head").innerHTML = siteHeader("operations.html");
   document.getElementById("banner").innerHTML = sourceBanner(r.given, r.total); bindSourceBanner();
   render();
+  const go = getParam("go", "");
+  if (go === "later" || TRIG.some(([key]) => go === "t-" + key)) document.getElementById(go)?.scrollIntoView();
+
+  let openedForPrint = [];
+  window.addEventListener("beforeprint", () => {
+    openedForPrint = [...document.querySelectorAll(".ops-evidence:not([open])")];
+    openedForPrint.forEach(details => { details.open = true; });
+  });
+  window.addEventListener("afterprint", () => {
+    openedForPrint.forEach(details => { details.open = false; });
+    openedForPrint = [];
+  });
 }
-init();
+if (typeof document !== "undefined" && document.getElementById("t-setup")) init();

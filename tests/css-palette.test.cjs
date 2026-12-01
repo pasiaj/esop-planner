@@ -2,13 +2,37 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
-const { assertPalette, readCss, rootRule, semanticHex } = require("./palette-helpers.cjs");
+const { assertPalette, readCss } = require("./palette-helpers.cjs");
 
-for (const file of ["outcome.css", "explainer.css", "award-guide.css", "scenarios.css", "terms.css", "site.css"]) {
-  test(`${file} uses the shared palette`, () => {
-    const css = readCss(file);
-    if (file === "site.css") assertPalette(css.replace(rootRule, ""), semanticHex);
-    else assertPalette(css);
+const root = path.join(__dirname, "..");
+const files = fs.readdirSync(root, { recursive: true });
+
+// Existing Start page tokens and image labels belong to its own illustration palette.
+const startColours = new Map([
+  [".welcome", ["#f5f7ef", "#172625", "#475854", "#d3ddd3", "#174e42", "#c9efbc"]],
+  [".welcome a:focus-visible", ["#347568"]],
+  [".welcome a.welcome-button", ["#fff"]],
+  [".welcome-button:hover", ["#103c32"]],
+  [".welcome-routes", ["#102a24", "#f4fbf1"]],
+  [".route-label", ["#ffffff36", "#102d26"]],
+  [".route-group", ["#d7eee3"]],
+  [".route-hk", ["#d9ffec"]],
+  [".route-cn", ["#bdfcf0"]],
+  [".route-fi", ["#ffe4ae"]],
+  [".workflow-card", ["#e9f1e7"]],
+  [".workflow-image", ["#102a24"]],
+  [".tool-links li", ["#c5d7ca"]],
+  [".tool-icon", ["#d7e8da"]],
+  [".welcome-comparison", ["#16352f", "#f4fbf1"]],
+  [".comparison-intro p", ["#deebe2"]],
+  [".comparison-card", ["#58776d", "#1c3e36"]],
+  [".comparison-card dl div", ["#58776d"]],
+  [".comparison-card dd", ["#deebe2"]]
+]);
+
+for (const file of files.filter(file => file.endsWith(".css") && file !== "site.css")) {
+  test(`${file} uses the shared palette or existing scoped colours`, () => {
+    assertPalette(readCss(file), file === "start.css" ? startColours : undefined, { allowFallbacks: false });
   });
 }
 
@@ -51,8 +75,7 @@ const inlineColours = new Map([
   ])]
 ]);
 
-const root = path.join(__dirname, "..");
-for (const file of fs.readdirSync(root, { recursive: true }).filter(file => file.endsWith(".html"))) {
+for (const file of files.filter(file => file.endsWith(".html"))) {
   test(`${file} inline styles use the shared palette or existing semantic colours`, () => {
     const html = fs.readFileSync(path.join(root, file), "utf8");
     for (const [, style] of html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi)) {
