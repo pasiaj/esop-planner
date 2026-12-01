@@ -1,0 +1,52 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+
+// Load the real engine and Grant Notice code, plus grantNotices() from contract.js (without running the page).
+function load() {
+  const location = { hash: "", search: "" };
+  const context = vm.createContext({
+    URLSearchParams, location,
+    history: { replaceState: (_s, _t, url) => { location.hash = url; } },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    document: { querySelectorAll: () => [], createElement: () => ({ set innerHTML(v) { this.textContent = v; } }) },
+  });
+  for (const file of ["engine.js", "gaps.js", "grant.js", "site.js"]) vm.runInContext(read(file), context);
+  const contract = read("contract.js");
+  vm.runInContext(contract.slice(contract.indexOf("function grantNotices"), contract.indexOf("function init")), context);
+  return context;
+}
+
+// The set of markets each distinct notice covers, for a plan given as answers.
+function noticesFor(answers) {
+  const context = load();
+  context.answers = answers;
+  return JSON.parse(vm.runInContext("JSON.stringify(grantNotices(withDefaults(answers)).map(n => n.markets.join('+')))", context));
+}
+
+test("with no country terms every market shares one Grant Notice", () => {
+  assert.deepEqual(noticesFor({ instrument: "options", gateFI: "no", gateCN: "no" }), ["hk+fi+cn"]);
+});
+
+test("Finland gets its own notice when the Finland schedule is on", () => {
+  assert.deepEqual(noticesFor({ instrument: "options", gateFI: "yes", gateCN: "no" }), ["hk+cn", "fi"]);
+});
+
+test("China gets its own notice when its staff are paid cash units", () => {
+  assert.deepEqual(noticesFor({ instrument: "options", gateFI: "no", gateCN: "yes", cnUnits: "yes" }), ["hk+fi", "cn"]);
+});
+
+test("all three markets get separate notices when both country schedules are on", () => {
+  assert.deepEqual(noticesFor({ instrument: "options", gateFI: "yes", gateCN: "yes", cnUnits: "yes" }), ["hk", "fi", "cn"]);
+});
+
+test("a shared notice names every market it covers in its Country of work row", () => {
+  const context = load();
+  context.answers = { instrument: "options", gateFI: "no", gateCN: "no" };
+  const html = vm.runInContext("grantNotices(withDefaults(answers))[0].html", context);
+  assert.match(html, /<th>Country of work<\/th><td>Hong Kong, Finland and Mainland China<\/td>/);
+});
