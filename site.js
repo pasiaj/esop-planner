@@ -2,16 +2,17 @@
 /* Shared helpers for the explainer, outcome and scenario pages. Loaded after engine.js. */
 
 const PAGES = [
-  ["start.html", "Start here"],
-  ["index.html", "Builder"],
+  ["index.html?intro=1", "Start here"],
+  ["builder.html", "Builder"],
   ["terms.html", "Terms table"],
   ["contract.html", "Contract text"],
   ["scenarios.html", "Scenarios"],
   ["operations.html", "Running the plan"],
   ["explainer.html", "Explainer"],
-  ["outcome.html", "How it applies to me"],
+  ["outcome.html", "Award example"],
 ];
-const pageHref = file => file + (location.hash || "");
+// Some page-local links still use the former Builder filename.
+const pageHref = file => (file === "index.html" ? "builder.html" : file) + (location.hash || "");
 function siteHeader(active, sub) {
   return `<header class="site"><div class="site-in">
     <span class="logo">${nameParam("co") ? esc(nameParam("co")) + " · " : ""}ESOP tool</span>
@@ -48,7 +49,7 @@ function recommendedChoices() { const c = {}; for (const d of DECISIONS) { if (d
 function hashFor(ch, extra) { const p = new URLSearchParams(); for (const k in ch) p.set(k, ch[k]); p.set("v", state.view); for (const k of NAME_KEYS.concat("rp", "np")) { const v = (k === "rp" || k === "np") ? hashParams().get(k) : nameParam(k); if (v) p.set(k, v); } for (const k in (extra || {})) p.set(k, extra[k]); return "#" + p.toString(); }
 function sourceBanner(given, total) {
   const rest = total - given;
-  return `<div class="banner">Based on your answers in the <a href="${pageHref("index.html")}">builder</a>: ${given} of ${total} questions answered${rest > 0 ? `; the remaining ${rest} use the standard term-sheet answer` : ""}. <button class="linkbtn" id="use-rec">Use the recommended answers instead</button></div>`;
+  return `<div class="banner">Based on your answers in the <a href="${pageHref("builder.html")}">builder</a>: ${given} of ${total} questions answered${rest > 0 ? `; the remaining ${rest} use the standard term-sheet answer` : ""}. <button class="linkbtn" id="use-rec">Use the recommended answers instead</button></div>`;
 }
 function bindSourceBanner() {
   const b = document.getElementById("use-rec");
