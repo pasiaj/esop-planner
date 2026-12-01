@@ -65,7 +65,7 @@ const builderColours = new Map([
   [".ph", ["#fff4c2", "#5a4300"]]
 ]);
 const inlineColours = new Map([
-  ["index.html", builderColours],
+  ["builder.html", builderColours],
   ["builder.html", builderColours],
   ["contract.html", new Map([
     [".ct-divider", ["#cfd5e1"]],

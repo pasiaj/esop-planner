@@ -7,7 +7,7 @@ const updatePlanLinks = () => {
     link.href = link.getAttribute("href").split("#")[0] + fragment;
   }
   let saved = ""; try { saved = localStorage.getItem("esop-planner-plan") || ""; } catch (e) { /* ignore */ }
-  const hasPlan = ["options", "units", "purchase", "restricted"].includes(params.get("instrument")) || /(^|&)instrument=/.test(saved);
+  const hasPlan = ["options", "units", "purchase", "restricted"].includes(params.get("instrument")) || Boolean(saved);   // a saved plan can start with any question: the first may have kept its default
   document.querySelector("[data-builder-label]").textContent = hasPlan ? "Continue in the Builder" : "Start with the Builder";
 };
 

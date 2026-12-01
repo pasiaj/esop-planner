@@ -68,7 +68,7 @@ test("blocked storage does not break the page, and the address still carries the
 });
 
 test("changing a sample contract's market leaves the working draft available in the Builder", () => {
-  const html = fs.readFileSync(path.join(__dirname, "..", "start.html"), "utf8");
+  const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
   const samples = [...html.matchAll(/href="(contract\.html[^"]*#instrument=[^"]+)"/g)];
   assert.equal(samples.length, 2);
   const stored = "instrument=purchase&vlen=y3";
@@ -80,6 +80,6 @@ test("changing a sample contract's market leaves the working draft available in 
     page.run('setParam("v", "fi")');
     assert.match(page.location.hash, /v=fi/);
     assert.equal(page.store.get(KEY), stored);
-    assert.equal(page.run('pageHref("index.html")'), "index.html");
+    assert.equal(page.run('pageHref("builder.html")'), "builder.html");
   }
 });

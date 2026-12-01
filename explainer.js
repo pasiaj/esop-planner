@@ -121,7 +121,7 @@ function render() {
       <div class="kicker">Clause ${c.num}</div><h2>${esc(c.name)}</h2>
       <div class="row">
         <article class="card"><span class="tag">Contract text</span><blockquote>${c.html}</blockquote>
-          ${b.chosen.length ? `<div class="chosen">Shaped by: ${b.chosen.map(x => `<a href="${pageHref("index.html").replace(/#.*/, "")}${location.hash}" title="Open the builder">Decision ${x.num}</a> ${esc(x.label)}`).join(" · ")}</div>` : ""}</article>
+          ${b.chosen.length ? `<div class="chosen">Shaped by: ${b.chosen.map(x => `<a href="${pageHref("builder.html").replace(/#.*/, "")}${location.hash}" title="Open the builder">Decision ${x.num}</a> ${esc(x.label)}`).join(" · ")}</div>` : ""}</article>
         <article class="card"><span class="tag teal">Why this exists</span><p style="margin:10px 0 0">${why.map(esc).join(" ")}</p>
           <div class="boxes"><div class="box emp"><h4>For the employee</h4>${li(b.emp)}</div><div class="box co"><h4>For the company</h4>${li(b.co)}</div><div class="box trade"><h4>Main tradeoff</h4>${li(b.trade)}</div></div></article>
       </div></section>`;
