@@ -8,17 +8,36 @@
 <style>
 .contract-note { max-width:860px; margin:0 auto 12px; }
 .contract [id] { scroll-margin-top:70px; }
+.contract .gn-t { display:none; }   /* the section heading already names the notice */
 .ctc { border-right:5px solid transparent; padding-right:14px; margin-right:-19px; }
 .ctc.standard { border-right-color:#d5dae4; }
 .ctc.modified { border-right-color:var(--teal); }
 @media (max-width:620px) { .contract { padding:18px; } }
+/* The only thing in the margins is a page number, and none on the Grant Notices. A top and bottom margin of 8mm or less also keeps
+   Chrome's own date, title and address lines off the page; with larger margins it prints them. */
+@page { size:A4; margin:8mm 16mm 14mm; @bottom-center { content:counter(page); font:10pt system-ui, sans-serif; color:#555; } }
+@page notice { margin:8mm 14mm; @bottom-center { content:none; } }
 @media print {
+  #plan-rules { page:auto; }
+  [id^="grant-notice"] { page:notice; }
   header.site, .contract-note { display:none !important; }
   body { background:#fff; }
   .wrap { padding:0; max-width:none; }
   .contract { border:0; padding:0; max-width:none; margin:0; }
   .contract h2.part2 { break-before:page; border:0; padding-top:0; margin-top:0; }
   .contract .ctc { break-inside:avoid; border-right:0; padding-right:0; margin-right:0; }
+  /* each Grant Notice fits on one page */
+  .contract [id^="grant-notice"] { font-size:9.5pt; line-height:1.3; }
+  .contract [id^="grant-notice"] .gn { font-size:9.5pt; }
+  .contract [id^="grant-notice"] .gn-t { font-size:13pt; margin:0 0 3px; }
+  .contract [id^="grant-notice"] p { margin:3px 0; }
+  .contract [id^="grant-notice"] .gn-tab { margin:4px 0; }
+  .contract [id^="grant-notice"] .gn-tab th, .contract [id^="grant-notice"] .gn-tab td { padding:2px 6px; font-size:9pt; }
+  .contract [id^="grant-notice"] .gn-kt { padding:5px 9px; margin:6px 0; }
+  .contract [id^="grant-notice"] .gn-kt li { margin:1px 0; }
+  .contract [id^="grant-notice"] .gn-sg { margin-top:10px; }
+  .contract [id^="grant-notice"] .gn-sg i { height:22px; }
+  .contract h2.part2 { font-size:14pt; margin-bottom:4px; }
 }
 </style>
 </head>
