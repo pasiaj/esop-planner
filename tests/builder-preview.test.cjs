@@ -28,3 +28,12 @@ test("the Builder loads the shared palette before its local layout styles", () =
   assert.ok(shared >= 0 && shared < inline, "load site.css before the Builder styles");
   assert.doesNotMatch(builder, /:root\s*\{/);
 });
+
+test("the market scores are pinned at the top of the right column, with a copy above the questions on a phone", () => {
+  assert.ok(!builder.includes('id="scorestrip"'), "no separate score bar above the page");
+  const right = builder.slice(builder.indexOf("function renderRight"));
+  assert.ok(right.indexOf('class="sticky-scores"') > 0 && right.indexOf('class="sticky-scores"') < right.indexOf('id="preview-title"'),
+    "the scores come before the draft preview in the right column");
+  assert.match(builder, /<div class="mobile-scores"/);
+  assert.match(builder, /\.mobile-scores \{ display:none; \}/);
+});
