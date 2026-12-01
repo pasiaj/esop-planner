@@ -297,7 +297,7 @@ function renderLeft() {
   const cur = currentDecision(ch), i = questions.indexOf(cur);
   const answered = questions.filter(d => ch[d.id] !== undefined);
   const next = questions[i + 1], previous = questions[i - 1];
-  const namesOpen = $("#left .names")?.open ?? answered.length === 0;
+  const namesOpen = $("#left .names")?.open ?? false;   // closed until asked for: the first question comes first
   const historyOpen = $("#left .answer-history")?.open ?? false;
   const quickOpen = $("#left .quick-fill")?.open ?? false;
   const draft = withDefaults(ch);
