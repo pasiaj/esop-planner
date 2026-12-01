@@ -219,7 +219,7 @@ h2.grp { font-size:1.2rem; margin:26px 0 10px; }
 table.gn-tab { width:100%; border-collapse:collapse; margin:8px 0; }
 .gn-tab th, .gn-tab td { text-align:left; vertical-align:top; padding:6px 8px; border-bottom:1px solid var(--line); font-size:13.5px; }
 .gn-tab th { width:34%; color:var(--muted); font-weight:700; }
-.gn-kt { border:1px solid #c4c9d4; background:#f3f4f6; border-radius:10px; padding:10px 12px; margin:10px 0; }
+.gn-kt { border:1px solid #c4c9d4; background:#f3f4f6; border-radius:10px; padding:10px 12px; margin:30px 0 10px; }
 .gn-kt ul { margin:6px 0 0; padding-left:18px; } .gn-kt li { margin:4px 0; }
 .gn-sg { display:flex; gap:24px; margin-top:22px; } .gn-sg div { flex:1; } .gn-sg span { display:block; font-size:12px; color:var(--muted); }
 .gn-sg i { display:block; height:34px; border-bottom:1px solid #9aa3b5; } .gn-sg small { display:block; margin-top:3px; color:var(--muted); font-size:11px; }
