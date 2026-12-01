@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ESOP tool: terms table</title>
 <link rel="stylesheet" href="site.css">
+<style>
+  .term-review { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; padding:12px 14px; border:1px solid var(--line); background:var(--panel); border-radius:10px; }
+  .term-review label { font-weight:700; font-size:14px; }
+  .term-review select { margin-left:6px; border:1px solid var(--line); border-radius:6px; padding:5px 8px; background:#fff; color:var(--ink); font:inherit; }
+  .term-current { display:block; margin-top:5px; font-size:12px; color:var(--muted); font-weight:500; line-height:1.3; }
+  .bg.default { background:#eeeef1; color:#424858; }
+  .terms-empty { padding:18px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+  @media (max-width:760px) { .tbar { position:static; } }
+  @media print { .term-review { display:none; } }
+</style>
 </head>
 <body>
 <div id="head"></div>
@@ -17,6 +27,16 @@
 </div>
 <div class="wrap wide">
   <div id="presets"></div>
+  <div class="term-review">
+    <label for="term-review">Review decisions
+      <select id="term-review">
+        <option value="all">All terms</option>
+        <option value="pending">Unresolved</option>
+        <option value="changed">Changed from defaults</option>
+      </select>
+    </label>
+    <p id="term-summary" class="muted small" aria-live="polite" style="margin:0"></p>
+  </div>
   <div id="main"></div>
 </div>
 <script src="engine.js"></script>

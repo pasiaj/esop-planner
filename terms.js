@@ -3,7 +3,7 @@
    shared URL, so the builder and every other page follow. General terms first, then Finland and China, each split into risk
    mitigation and tax optimisation. All data comes from the engine, so the table never drifts from the builder. */
 
-let CH, GIVEN, TOTAL, LAST_FOCUS = null;
+let CH, LAST_FOCUS = null;
 /* Three layers, all hidden until switched on: recommendations (Standard, Recommended), scores, details. */
 const FLAG = k => getParam(k, "0") === "1";
 const SHOW = () => FLAG("det");
@@ -11,8 +11,6 @@ const RLAB = { none: "no risk", low: "low risk", medium: "medium risk", high: "h
 const GATE = { fi: "gateFI", cn: "gateCN" };
 
 /* ---------- changing an answer ---------- */
-/* Everything unanswered takes its standard answer first, so a choice made anywhere in the table is never discarded by the
-   builder's "answer in order" rule; then the clicked answer is applied and answers that no longer apply are dropped. */
 function persist() {
   const keep = { det: getParam("det", ""), rec: getParam("rec", ""), sc: getParam("sc", "") };
   writeHash();
@@ -20,9 +18,11 @@ function persist() {
   syncPageLinks();
 }
 function applyChoice(changes) {
-  const full = withDefaults(state.choice);
-  Object.assign(full, changes);
-  state.choice = full; sanitize();
+  Object.assign(state.choice, changes);
+  const draft = withDefaults(state.choice);
+  for (const id of Object.keys(state.choice)) {
+    if (draft[id] !== state.choice[id]) delete state.choice[id];
+  }
   saveMine(state.choice);
   persist(); CH = withDefaults(state.choice); render();
 }
@@ -68,8 +68,8 @@ let PRESET_CH = {};
 const keyOf = ch => JSON.stringify(Object.keys(ch).sort().map(k => [k, ch[k]]));
 function scoresOf(ch) { const full = withDefaults(ch); return Object.keys(JUR).map(m => ({ m, s: assess(full, m).score })); }
 function activePreset() {
-  const cur = keyOf(withDefaults(state.choice));
-  for (const p of PRESETS) if (p.id !== "mine" && PRESET_CH[p.id] && keyOf(withDefaults(PRESET_CH[p.id])) === cur) return p.id;
+  const cur = keyOf(state.choice);
+  for (const p of PRESETS) if (p.id !== "mine" && PRESET_CH[p.id] && keyOf(PRESET_CH[p.id]) === cur) return p.id;
   return "mine";
 }
 function presetBar() {
@@ -84,8 +84,9 @@ function presetBar() {
 function applyPreset(id) {
   const src = id === "mine" ? loadMine() : PRESET_CH[id];
   if (!src) return;
-  state.choice = Object.assign({}, src); sanitize();
-  persist(); CH = withDefaults(state.choice); render();
+  const draft = withDefaults(src);
+  state.choice = Object.fromEntries(Object.entries(src).filter(([id, value]) => draft[id] === value));
+  persist(); CH = draft; render();
 }
 
 /* ---------- what-if: the change in each market's score if this option were chosen ---------- */
@@ -110,10 +111,27 @@ function marketTags(d, id, selected, alt) {
   if (!FLAG("sc")) return "";
   return selected ? riskTags(d, id) : deltaTags(alt, false);
 }
+function reviewStatus(d) {
+  if (d.skip(CH)) return "inactive";
+  const answer = state.choice[d.id], slider = d.opts[answer]?.slider;
+  if (slider && sliderVal(slider) !== slider.def) return "changed";
+  if (answer === undefined) return "pending";
+  return answer === d.std(CH) ? "confirmed" : "changed";
+}
+function currentBadge(d) {
+  return reviewStatus(d) === "pending"
+    ? '<span class="bg default">Draft default</span>'
+    : '<span class="bg sel">Chosen</span>';
+}
+function currentTerm(d) {
+  const status = reviewStatus(d);
+  return status === "inactive" ? "" :
+    `<span class="term-current"><b>${status === "pending" ? "Draft default" : status === "changed" ? "Changed" : "Chosen"}</b> · ${esc(d.opts[CH[d.id]].label)}</span>`;
+}
 function badges(d, id) {
   const b = [];
-  if (CH[d.id] === id) b.push('<span class="bg sel">In your plan</span>');
-  if (FLAG("rec") && !d.noStd && d.std(CH) === id) b.push('<span class="bg std">Standard</span>');
+  if (CH[d.id] === id) b.push(currentBadge(d));
+  if (FLAG("rec") && CH[d.id] !== id && !d.noStd && d.std(CH) === id) b.push('<span class="bg std">Standard</span>');
   if (FLAG("rec") && recommended(d, CH) === id) b.push('<span class="bg rec">★ Recommended</span>');
   return b.join("");
 }
@@ -121,20 +139,20 @@ function detail(o) {
   if (!SHOW()) return "";
   return `<span class="dt"><b>Employee:</b> ${esc(val(o.emp, CH))}</span><span class="dt"><b>Company:</b> ${esc(val(o.co, CH))}</span><span class="dt"><b>Fits when:</b> ${esc(val(o.best, CH))}</span>`;
 }
-function sliderHtml(d, id, o) {
+function sliderHtml(d, id, o, inactive) {
   if (!o.slider) return "";
   const s = o.slider, v = sliderVal(s);
-  return `<span class="slx"><input type="range" data-slider="${s.key}" data-unit="${esc(s.unit)}" data-dec="${d.id}" data-opt="${id}" min="${s.min}" max="${s.max}" step="${s.step}" value="${v}" aria-label="${esc(o.label)}"><output>${v}${esc(s.unit)}</output></span>`;
+  return `<span class="slx"><input type="range" data-slider="${s.key}" data-unit="${esc(s.unit)}" data-dec="${d.id}" data-opt="${id}" min="${s.min}" max="${s.max}" step="${s.step}" value="${v}" aria-label="${esc(o.label)}" ${inactive ? "disabled" : ""}><output>${v}${esc(s.unit)}</output></span>`;
 }
 function optionCell(d, id, reason) {
   const o = d.opts[id], on = CH[d.id] === id;
   const alt = Object.assign({}, CH, { [d.id]: id });
   return `<div class="oc ${on ? "on" : ""} ${reason ? "off" : ""}" role="radio" aria-checked="${on}" ${reason ? 'aria-disabled="true"' : 'tabindex="0"'} data-dec="${d.id}" data-opt="${id}" data-t="${esc((o.label + " " + val(o.gist, CH)).toLowerCase())}" title="${reason ? esc("Not used in your plan: " + reason) : "Click to choose"}">
-    <div class="oh"><b>${esc(o.label)}</b>${badges(d, id)}</div><div class="og">${esc(val(o.gist, CH))}</div>${sliderHtml(d, id, o)}${reason ? "" : marketTags(d, id, on, alt)}${detail(o)}</div>`;
+    <div class="oh"><b>${esc(o.label)}</b>${badges(d, id)}</div><div class="og">${esc(val(o.gist, CH))}</div>${sliderHtml(d, id, o, reason)}${reason ? "" : marketTags(d, id, on, alt)}${detail(o)}</div>`;
 }
 function generalRow(d) {
   const ids = val(d.main, CH).concat(val(d.other, CH)), n = DECISIONS.indexOf(d) + 1, reason = d.skip(CH), title = val(d.title, CH);
-  return `<div class="tr ${reason ? "inactive" : ""}" data-t="${esc(title.toLowerCase())}"><div class="tc"><a href="${pageHref("index.html")}" title="Open the builder">${n}. ${esc(title)}</a>${reason ? `<span class="skip">Not used in your plan: ${esc(reason)}</span>` : ""}</div><div class="to" role="radiogroup" aria-label="${esc(title)}">${ids.map(id => optionCell(d, id, reason)).join("")}</div></div>`;
+  return `<div class="tr ${reason ? "inactive" : ""}" data-t="${esc(title.toLowerCase())}"><div class="tc"><a href="${pageHref("index.html")}" title="Open the builder">${n}. ${esc(title)}</a>${currentTerm(d)}${reason ? `<span class="skip">Not used in your plan: ${esc(reason)}</span>` : ""}</div><div class="to" role="radiogroup" aria-label="${esc(title)}">${ids.map(id => optionCell(d, id, reason)).join("")}</div></div>`;
 }
 function valueText(t) {
   if (t.kind === "tax") { const s = t.save, lo = Math.round(s.lo / s.base * 100), hi = Math.round(s.hi / s.base * 100); return `Saves ${s.lo === s.hi ? s.cur + " " + fmtN(s.lo) : s.cur + " " + fmtN(s.lo) + "–" + fmtN(s.hi)} of ${s.cur} ${fmtN(s.base)} (${lo === hi ? lo + "%" : lo + "–" + hi + "%"}), ${tierOf(lo).toLowerCase()}${tierOf(hi) !== tierOf(lo) ? " to " + tierOf(hi).toLowerCase() : ""}`; }
@@ -150,18 +168,18 @@ function termRow(t) {
   const detA = SHOW() ? `<span class="dt"><b>Employee:</b> ${esc(t.benefit)}</span><span class="dt"><b>Company:</b> ${esc(t.cost)}</span><span class="dt"><b>Source:</b> ${esc(t.ref)}</span>` : "";
   const detN = SHOW() ? `<span class="dt"><b>Then:</b> ${esc(noText)}</span>` : "";
   const cell = (kind, selected, head, body, wi, det) => `<div class="oc ${selected ? "on" : ""} ${reason ? "off" : ""} ${!gateOn && !selected ? "dim" : ""}" role="radio" aria-checked="${selected}" ${reason ? 'aria-disabled="true"' : 'tabindex="0"'} data-term="${t.id}" data-v="${kind}" title="${reason ? esc("Not available for your plan: " + reason) : "Click to choose"}">${head}${body}${reason ? "" : wi}${det}</div>`;
-  return `<div class="tr ${reason ? "inactive" : ""}" data-t="${esc((t.label + " " + q).toLowerCase())}"><div class="tc"><a href="${pageHref("index.html")}" title="Open the builder">${n}. ${esc(t.label)}</a><span class="skip q">${esc(t.q)}</span>${reason ? `<span class="skip">Not available for your plan: ${esc(reason)}</span>` : ""}</div>
+  return `<div class="tr ${reason ? "inactive" : ""}" data-t="${esc((t.label + " " + q).toLowerCase())}"><div class="tc"><a href="${pageHref("index.html")}" title="Open the builder">${n}. ${esc(t.label)}</a><span class="skip q">${esc(t.q)}</span>${currentTerm(d)}${reason ? `<span class="skip">Not available for your plan: ${esc(reason)}</span>` : ""}</div>
     <div class="to" role="radiogroup" aria-label="${esc(q)}">
-      ${cell("yes", on, `<div class="oh"><b>Apply</b>${on ? '<span class="bg sel">In your plan</span>' : ""}${FLAG("rec") && t.rec !== false ? '<span class="bg rec">★ Recommended</span>' : ""}</div>`, `<div class="og">${esc(val(t.gist, CH))}</div>${FLAG("sc") ? `<span class="vl ${t.kind}">${esc(valueText(t))}</span>${t.kind === "tax" ? `<span class="cond">${esc(t.save.cond)}</span>` : ""}` : ""}`, deltaTags(altYes, on), detA)}
-      ${cell("no", offNow, `<div class="oh"><b>Don't apply</b>${offNow ? '<span class="bg sel">In your plan</span>' : ""}${FLAG("rec") ? '<span class="bg std">Standard</span>' : ""}</div>`, `<div class="og">${esc(noText)}</div>`, deltaTags(altNo, offNow), detN)}
+      ${cell("yes", on, `<div class="oh"><b>Apply</b>${on ? currentBadge(d) : ""}${FLAG("rec") && t.rec !== false ? '<span class="bg rec">★ Recommended</span>' : ""}</div>`, `<div class="og">${esc(val(t.gist, CH))}</div>${FLAG("sc") ? `<span class="vl ${t.kind}">${esc(valueText(t))}</span>${t.kind === "tax" ? `<span class="cond">${esc(t.save.cond)}</span>` : ""}` : ""}`, deltaTags(altYes, on), detA)}
+      ${cell("no", offNow, `<div class="oh"><b>Don't apply</b>${offNow ? currentBadge(d) : ""}${FLAG("rec") ? '<span class="bg std">Standard</span>' : ""}</div>`, `<div class="og">${esc(noText)}</div>`, deltaTags(altNo, offNow), detN)}
     </div></div>`;
 }
 function countrySwitch(c) {
   const on = CH[GATE[c]] === "yes";
-  return `<label class="gsw"><input type="checkbox" data-gate="${c}" ${on ? "checked" : ""}> <b>${COUNTRY_NAME[c]} terms ${on ? "on" : "off"}</b> <span class="muted small">${on ? "Your plan has a " + COUNTRY_NAME[c] + " schedule." : "Choosing Apply below turns them on."}</span></label>`;
+  return `<label class="gsw"><input type="checkbox" data-gate="${c}" ${on ? "checked" : ""}> <b>${COUNTRY_NAME[c]} terms ${on ? "on" : "off"}</b> <span class="muted small">${on ? "Your plan has a " + COUNTRY_NAME[c] + " schedule." : "Choosing Apply below turns them on."}</span> ${currentBadge(byId(GATE[c]))}</label>`;
 }
 function section(title, intro, rows, extra) {
-  return `<section class="tsec"><h2>${esc(title)}</h2>${intro ? `<p class="muted small">${intro}</p>` : ""}${extra || ""}<div class="tt">${rows}</div></section>`;
+  return `<section class="tsec"><h2>${esc(title)}</h2>${intro ? `<p class="muted small">${intro}</p>` : ""}${extra || ""}${rows ? `<div class="tt">${rows}</div>` : ""}</section>`;
 }
 function scoreBar() {
   return `<div class="scorebar" role="group" aria-label="Compatibility scores">${Object.keys(JUR).map(m => { const a = assess(CH, m); return `<div class="tile ${a.color}" title="${JUR[m]}: ${a.label}"><span class="jn">${JUR[m]}</span><span class="num">${a.score === null ? "–" : a.score}</span></div>`; }).join("")}</div>`;
@@ -172,18 +190,26 @@ function render() {
   const y = window.scrollY;
   document.getElementById("presets").innerHTML = presetBar();
   document.getElementById("score").innerHTML = scoreBar();
-  const general = DECISIONS.filter(d => !d.term && !d.gate);
+  const review = document.getElementById("term-review").value;
+  const include = d => review === "all" || reviewStatus(d) === review;
+  const count = status => DECISIONS.filter(d => reviewStatus(d) === status).length;
+  document.getElementById("term-summary").textContent = `${count("pending")} unresolved · ${count("changed")} changed from defaults`;
+  const general = DECISIONS.filter(d => !d.term && !d.gate && include(d));
   let last = -1, grows = "";
   for (const d of general) { if (d.step !== last) { grows += `<div class="tg">${esc(FLOW[d.step])}</div>`; last = d.step; } grows += generalRow(d); }
-  const rows = (c, kind) => TERMS.filter(t => t.c === c && t.kind === kind).map(termRow).join("");
-  document.getElementById("main").innerHTML =
-    section("General terms", "", grows) +
-    section("Finland: risk mitigation", FLAG("sc") ? `Value is shown as points on Finland's compatibility score.` : "", rows("fi", "risk"), countrySwitch("fi")) +
-    section("Finland: tax optimisation", FLAG("sc") ? `Value is the saving in the research example.` : "", rows("fi", "tax")) +
-    section("China: risk mitigation", FLAG("sc") ? `Value is shown as points on China's compatibility score.` : "", rows("cn", "risk"), countrySwitch("cn")) +
-    section("China: tax optimisation", FLAG("sc") ? `Value is the saving in the research example.` : "", rows("cn", "tax"));
+  const countries = ["fi", "cn"].map(c => {
+    const name = COUNTRY_NAME[c], terms = TERMS.filter(t => t.c === c && include(byId(t.id)));
+    const risk = terms.filter(t => t.kind === "risk").map(termRow).join("");
+    const tax = terms.filter(t => t.kind === "tax").map(termRow).join("");
+    if (!terms.length && !include(byId(GATE[c]))) return "";
+    const showRisk = risk || include(byId(GATE[c])) || tax;
+    return (showRisk ? section(`${name}${risk ? ": risk mitigation" : " terms"}`, risk && FLAG("sc") ? `Value is shown as points on ${name}'s compatibility score.` : "", risk, countrySwitch(c)) : "") +
+      (tax ? section(`${name}: tax optimisation`, FLAG("sc") ? "Value is the saving in the research example." : "", tax) : "");
+  }).join("");
+  const sections = (grows ? section("General terms", "", grows) : "") + countries;
+  document.getElementById("main").innerHTML = sections || `<p class="terms-empty">No ${review === "pending" ? "unresolved decisions" : "changes from the default terms"}.</p>`;
   bind(); window.scrollTo(0, y);
-  if (LAST_FOCUS) { const sel = LAST_FOCUS.term ? `.oc[data-term="${LAST_FOCUS.term}"][data-v="${LAST_FOCUS.v}"]` : `.oc[data-dec="${LAST_FOCUS.dec}"][data-opt="${LAST_FOCUS.opt}"]`; const el = document.querySelector(sel); if (el && el.getAttribute("tabindex") !== null) el.focus({ preventScroll: true }); LAST_FOCUS = null; }
+  if (LAST_FOCUS) { const sel = LAST_FOCUS.term ? `.oc[data-term="${LAST_FOCUS.term}"][data-v="${LAST_FOCUS.v}"]` : `.oc[data-dec="${LAST_FOCUS.dec}"][data-opt="${LAST_FOCUS.opt}"]`; const el = document.querySelector(sel); (el && el.getAttribute("tabindex") !== null ? el : document.getElementById("term-review")).focus({ preventScroll: true }); LAST_FOCUS = null; }
 }
 function bind() {
   const choose = el => {
@@ -210,10 +236,11 @@ function controls() {
   document.getElementById("det").onchange = e => { setParam("det", e.target.checked ? "1" : "0"); render(); };
 }
 function init() {
-  const r = loadChoices(); CH = r.ch; GIVEN = r.given; TOTAL = r.total;
+  const r = loadChoices(); CH = r.ch;
   document.getElementById("head").innerHTML = siteHeader("terms.html");
   for (const k of Object.keys(PRESET_BUILD)) PRESET_CH[k] = PRESET_BUILD[k]();
-  if (GIVEN > 0 && !Object.keys(PRESET_CH).some(k => keyOf(withDefaults(PRESET_CH[k])) === keyOf(CH))) saveMine(state.choice);
+  if (r.given > 0 && activePreset() === "mine") saveMine(state.choice);
+  document.getElementById("term-review").onchange = render;
   controls(); render();
 }
 init();
