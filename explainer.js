@@ -112,6 +112,7 @@ function faq(ch) {
 /* ---------- render ---------- */
 function render() {
   const { ch, given, total } = loadChoices();
+  const award = awardForMarket(ch, state.view);
   document.getElementById("head").innerHTML = siteHeader("explainer.html");
   const full = {}; for (const m of Object.keys(JUR)) full[m] = assess(ch, m);
   const clauses = CLAUSES.map(([id, title]) => ({ id, title, html: compose(ch)[id], num: title.split(".")[0], name: title.replace(/^\d+\.\s*/, "") }));
@@ -123,7 +124,7 @@ function render() {
         <div class="kicker">Start here</div>
         <h1 class="page">How to read your equity plan</h1>
         <p class="lead">A plain-English guide to the contract you built. For each clause: what it says, why it is there, and what it means for the employee and for the company.</p>
-        <div class="callout"><b>In plain English.</b> ${esc(plainSummary(ch))}</div>
+        <div class="callout"><b>In plain English.</b> ${esc(award.needsUnitTerms ? "The PRC employer would pay cash-settled units. The China schedule still needs vesting, payment, expiry and leaver terms." : plainSummary(award))}</div>
       </div>
       <div class="card"><h3 style="margin:0 0 10px;font-size:1rem">Quick glossary</h3><div class="gloss">${glossary(ch).map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")}</div></div>
     </section>
@@ -164,17 +165,17 @@ function render() {
       <article class="card"><span class="tag teal">Why each line is there</span>
         <table class="t"><thead><tr><th>Line</th><th>Why</th></tr></thead><tbody>${gn.rows.map(([k]) => `<tr><td>${esc(k)}</td><td>${esc(FIELD_WHY[k] || "Personal to this grant.")}</td></tr>`).join("")}<tr><td>Key terms box</td><td>Puts the harshest terms (leaving, Cause, Board powers, changes, tax, forum) where the employee cannot miss them. A signature on terms buried in a long plan is weak evidence of agreement.</td></tr><tr><td>Acceptance</td><td>Records how and when the employee agreed, and that they received the Plan in time.</td></tr></tbody></table>
         <div class="boxes"><div class="box emp"><h4>For the employee</h4>${li(["The personal facts are on one page: is the name right, the number, the dates, the price?", "The key terms are in plain words."])}</div><div class="box co"><h4>For the company</h4>${li(["No contract rewriting per hire: fill in a few fields and send.", "One plan to amend, one set of terms to defend."])}</div><div class="box trade"><h4>Main tradeoff</h4>${li(["The employee reads two or three short documents together (Notice, Plan, Country Schedule), so the Notice must attach or link them clearly."])}</div></div></article></div></section>`;
-  const sch = vestSchedule(ch), units = 1600;
+  const sch = award.needsUnitTerms ? { kind: "unresolved" } : vestSchedule(award), units = 1600;
   let example = `<section class="section" id="example"><div class="kicker">Employee view</div><h2>Example vesting timeline</h2>`;
   if (sch.kind === "schedule") {
     const pts = [0, 12, 18, 24, 30, 36, 48].filter(m => m <= sch.months);
     example += `<p class="muted">A grant of ${units.toLocaleString("en-US")} units under your vesting answers.</p>
       <div class="timeline">${pts.map(m => `<div class="tp"><b>${m === 0 ? "Grant" : m + " months"}</b><span>${Math.round(vestedFraction(sch, m) * 1000) / 10}%</span></div>`).join("")}</div>
       <div class="card" style="margin-top:12px"><span class="tag">Worked example</span><table class="t"><thead><tr><th>Service</th><th>Vested</th><th>Units</th></tr></thead><tbody>${pts.map(m => `<tr><td>${m === 0 ? "Grant date" : m + " months"}</td><td>${Math.round(vestedFraction(sch, m) * 1000) / 10}%</td><td>${Math.round(units * vestedFraction(sch, m)).toLocaleString("en-US")}</td></tr>`).join("")}</tbody></table></div>`;
-  } else example += `<p class="muted">${sch.kind === "owned" ? "Bought shares are owned from the start, so there is no vesting schedule." : "Vesting follows milestones, so there is no time-based schedule to show."}</p>`;
+  } else example += `<p class="muted">${sch.kind === "owned" ? "Bought shares are owned from the start, so there is no vesting schedule." : sch.kind === "unresolved" ? "The China schedule still needs vesting terms." : "Vesting follows milestones, so there is no time-based schedule to show."}</p>`;
   example += `</section>`;
 
-  const faqHtml = `<section class="section faq" id="faq"><div class="kicker">Employee view</div><h2>Quick answers</h2>${faq(ch).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}
+  const faqHtml = `<section class="section faq" id="faq"><div class="kicker">Employee view</div><h2>Quick answers</h2>${(award.needsUnitTerms ? [] : faq(award)).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}
     <div class="footnote">This guide simplifies the contract for readability. If there is ever a conflict, the contract text and the relevant country schedule control. It is a draft for counsel review, not legal advice.</div></section>`;
 
   document.getElementById("main").innerHTML = hero + sections + grantSection + example + faqHtml;
