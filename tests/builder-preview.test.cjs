@@ -21,3 +21,10 @@ test("the optional entity names start closed, so the first question is the first
   assert.ok(!/namesOpen\s*=.*answered\.length === 0/.test(builder), "names must not open by default for a new plan");
   assert.match(builder, /const namesOpen = \$\("#left \.names"\)\?\.open \?\? false/);
 });
+
+test("the Builder loads the shared palette before its local layout styles", () => {
+  const shared = builder.search(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="site\.css"/);
+  const inline = builder.indexOf("<style>");
+  assert.ok(shared >= 0 && shared < inline, "load site.css before the Builder styles");
+  assert.doesNotMatch(builder, /:root\s*\{/);
+});
