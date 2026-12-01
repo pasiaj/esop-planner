@@ -300,7 +300,7 @@ function renderLeft() {
     <p class="keyline"><span class="recd" style="margin-left:0">★ Recommended</span> = lowest combined risk across Hong Kong, Finland and China, given your earlier answers (for country terms: lowers risk or tax). <span class="std" style="margin-left:0">Standard</span> = the agreed term sheet.</p>
     ${body}
     ${complete ? `<div class="done-note">All questions answered. Review the draft and fill in the highlighted blanks before sharing it with your advisers.</div>` : ""}
-    <div class="nav"><span class="small muted">${answered} answered</span>${complete ? "" : `<span><button class="btn" id="rec">Use the recommended answers for the rest</button> <button class="btn" id="std">Use the standard answers</button></span>`}</div>
+    <div class="nav"><span class="small muted">${answered} answered${answered ? ` · <button class="linkbtn" id="startover" type="button">Start over</button>` : ""}</span>${complete ? "" : `<span><button class="btn" id="rec">Use the recommended answers for the rest</button> <button class="btn" id="std">Use the standard answers</button></span>`}</div>
     <p class="layer2">Country terms exist for Finland and China only. Hong Kong employees are covered by the general terms (Hong Kong law).</p>
     <p class="layer2"><b>About this tool.</b> A drafting and comparison aid for equity plans of a group with a Hong Kong parent company and staff in Hong Kong, Finland and mainland China. It is a draft generator, not legal or tax advice: have the result reviewed by counsel in each country. Risk ratings and tax figures come from desk research (some sources were only partly readable) and are marked with a confidence level where known. References name the statute, guidance or public source where one is cited; "Research notes" means the point comes from desk research without a single public citation.</p>`;
   document.querySelectorAll("#left input[type=radio]").forEach(r => r.onchange = () => {
@@ -321,6 +321,7 @@ function renderLeft() {
     const p = new URLSearchParams(location.hash.slice(1)); inp.value.trim() ? p.set(inp.dataset.name, inp.value) : p.delete(inp.dataset.name);
     history.replaceState(null, "", "#" + p.toString()); renderRight(); document.querySelectorAll("a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
   });
+  const so = $("#startover"); if (so) so.onclick = () => { if (!confirm("Clear all your answers and start a new plan?")) return; forgetPlan(); state.choice = {}; history.replaceState(null, "", location.pathname + location.search); update(); lastCount = 0; };
   const sb = $("#std"); if (sb) sb.onclick = () => { fillStandard(); update(); };
   const rb = $("#rec"); if (rb) rb.onclick = () => { fillRecommended(); update(); };
   lastCount = list.length;
