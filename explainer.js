@@ -72,6 +72,7 @@ function boxesFor(clauseId, ch) {
   return { emp: emp.slice(0, 4), co: co.slice(0, 4), trade: trade.slice(0, 4), chosen };
 }
 
+// Plain-words summaries of the Definitions clause. Review them whenever that clause changes.
 function keyDefinitions(ch) {
   const price = pricing(ch);
   const items = [["Fair market value (FMV)", "The Board sets a share’s fair value in good faith, using advice from an independent valuer."]];
@@ -129,7 +130,8 @@ function render() {
   const FIELD_WHY = {
     "Participant": "Awards are personal, so the notice names the one person who holds it.",
     "Employing company": "Decides who withholds tax and pays, and which local rules apply.",
-    "Country of work": "Decides which Country Schedule, if any, is attached, so local rules sit in one place.",
+    "Country of work": "Shows where the participant works.",
+    "Country Schedule": "Names the schedule, if any, that applies to this participant, so local rules sit in one place.",
     "Award": "Which kind of award this is: options, cash units, a share offer or restricted shares.",
     "Number": "The size of the grant. The one number that always differs between people.",
     "Grant Date": "Fixes the price date and the start of the award's life.",

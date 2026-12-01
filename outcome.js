@@ -91,19 +91,11 @@ function renderAwardGuide() {
     <p class="award-guide-source">Showing the draft for ${esc(JUR[state.view])}. Check your country schedule and Grant Notice.
       ${GIVEN < TOTAL ? `The draft uses standard terms for ${TOTAL - GIVEN} unanswered choices.` : ""}
       <a href="${pageHref("contract.html")}">Read the draft contract</a>.</p>
-    <p><a href="${linkWith("outcome.html", { go: "award-calculator" })}" id="example-jump">Try the award calculator</a></p>
     <section class="faq" id="faq" aria-labelledby="award-faq-title">
       <h2 id="award-faq-title">${award.needsUnitTerms ? "Award glossary" : "Cash, tax and dismissal"}</h2>
       ${award.needsUnitTerms ? "" : faq(award).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}
       <details id="glossary"><summary>Glossary</summary><dl class="award-glossary">${glossary(award).map(([term, meaning]) => `<div><dt>${esc(term)}</dt><dd>${esc(meaning)}</dd></div>`).join("")}</dl></details>
     </section>`;
-  document.getElementById("example-jump").onclick = event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    const target = document.getElementById("award-calculator");
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: "start" });
-  };
 }
 
 function vestingTable(o) {

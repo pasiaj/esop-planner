@@ -1,4 +1,4 @@
-.award-questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 12px; }
+.award-questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .award-questions .card { display: flex; flex-direction: column; background: var(--panel); }
 .award-questions h2 { margin: 0; font-size: 1.1rem; }
 .award-questions p { margin: 6px 0 10px; }
@@ -14,3 +14,6 @@
 .award-glossary dd { margin: 0; }
 .award-vesting-table { margin: 12px 0; }
 .award-vesting-table summary { cursor: pointer; font-weight: 650; }
+@media (max-width: 640px) {
+  .award-questions { grid-template-columns: minmax(0, 1fr); }
+}
