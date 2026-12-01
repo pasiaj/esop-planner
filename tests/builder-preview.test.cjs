@@ -16,3 +16,8 @@ test("the Builder still previews the plan and the Grant Notice and links to the 
   assert.ok(builder.includes("Open Contract text"));
   assert.match(builder, /grantNoticeHtml\(/);
 });
+
+test("the optional entity names start closed, so the first question is the first thing on screen", () => {
+  assert.ok(!/namesOpen\s*=.*answered\.length === 0/.test(builder), "names must not open by default for a new plan");
+  assert.match(builder, /const namesOpen = \$\("#left \.names"\)\?\.open \?\? false/);
+});
