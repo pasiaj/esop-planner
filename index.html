@@ -11,8 +11,9 @@
   }
 </script>
 <style>
-  :root { --bg:#f6f7f9; --panel:#fff; --ink:#1c2230; --muted:#5d6578; --line:#d9dde6; --accent:#1f4fd8; --accent-soft:#e8eefc; --warn:#8a5300; --warn-bg:#fff1d6; --good:#14683a; --good-bg:#e3f4ea; }
+  :root { --bg:#f5f7ef; --panel:#fff; --ink:#172625; --muted:#475854; --line:#d3ddd3; --accent:#174e42; --accent-soft:#e6f0e7; --warn:#8a5300; --warn-bg:#fff1d6; --good:#14683a; --good-bg:#e3f4ea; }
   * { box-sizing: border-box; }
+  :where(a, button, input, select, summary):focus-visible { outline:3px solid #347568; outline-offset:3px; }
   body { margin:0; font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
   header.site { position:sticky; top:0; z-index:20; background:var(--panel); border-bottom:1px solid var(--line); }
   .site-in { display:flex; align-items:center; gap:18px; padding:10px 24px; flex-wrap:wrap; }
@@ -28,18 +29,37 @@
   h2 { font-size:21px; line-height:1.25; margin:6px 0 8px; }
   .muted { color:var(--muted); } .small { font-size:13px; }
 
-  .steps { display:flex; gap:6px; flex-wrap:wrap; padding:0; margin:0 0 6px; position:sticky; top:55px; background:var(--panel); z-index:2; padding:8px 0; }
-  .steps li { list-style:none; font-size:12.5px; padding:4px 10px; border-radius:99px; border:1px solid var(--line); color:var(--muted); background:#fafbfc; }
-  .steps li.done { color:var(--good); border-color:#b9dcc7; background:var(--good-bg); }
-  .steps li.here { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:700; }
+  .builder-heading { margin:0; font-size:clamp(1.6rem,3vw,2.1rem); line-height:1.15; letter-spacing:-.04em; }
+  .builder-progress { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; margin:9px 0 0; font-size:13px; color:var(--muted); }
+  .builder-progress strong { color:var(--accent); }
+  .question-stage { margin:25px 0 6px; font-size:13px; color:var(--accent); font-weight:750; }
+  .question-title { scroll-margin-top:110px; }
+  .answer-history { margin-top:18px; border-top:1px solid var(--line); padding-top:12px; }
+  .answer-history summary, .preview-disclosure summary { cursor:pointer; font-weight:700; color:var(--accent); }
+  .answer-history ul { margin:10px 0 0; padding:0; list-style:none; }
+  .answer-history li + li { border-top:1px solid var(--line); }
+  .answer-edit { display:block; width:100%; text-align:left; font:inherit; font-size:13px; color:var(--ink); background:transparent; border:0; border-radius:4px; padding:7px 3px; cursor:pointer; }
+  .answer-edit:hover { background:var(--accent-soft); }
+  .answer-edit strong { display:block; color:var(--accent); }
+  .question-actions { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .question-actions a { display:inline-flex; align-items:center; color:var(--accent); font-size:14px; font-weight:700; }
+  .question-actions button:disabled { opacity:.5; cursor:default; }
+  .quick-fill { margin-top:18px; padding-top:12px; border-top:1px solid var(--line); }
+  .quick-fill summary { cursor:pointer; color:var(--muted); font-weight:650; font-size:14px; }
+  .quick-fill .btn { padding:6px 12px; }
+  .impact { margin:0 0 12px; border:1px solid var(--line); border-radius:10px; padding:12px; background:#fff; }
+  .impact h3 { margin:0 0 5px; font-size:15px; }
+  .impact .clause { margin-bottom:0; }
+  .preview-disclosure { margin:12px 0; }
+  .preview-disclosure > summary { padding:4px 0; }
+  .preview-disclosure .score { margin-top:4px; }
+  @media (max-width:640px) {
+    main { padding:12px; gap:12px; }
+    section.panel { padding-inline:14px; }
+    .sticky-scores { margin-inline:-14px; padding-inline:14px; }
+    header.site { position:static; }
+  }
 
-  .phase-h { margin:34px 0 0; font-size:13px; text-transform:uppercase; letter-spacing:.07em; color:var(--accent); font-weight:700; }
-  .q { margin-top:18px; }
-  .phase-h + .q { margin-top:6px; }
-  .q + .q { padding-top:22px; border-top:1px solid var(--line); }
-  .phase-h + .q { padding-top:0; border-top:0; }
-  .q.skipped { color:var(--muted); font-size:14.5px; padding-top:12px; }
-  .q.skipped b { color:var(--ink); }
   .cards { display:grid; gap:12px; margin-top:12px; }
   .cards.side { grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
   @media (max-width:640px){ .cards.side { grid-template-columns:1fr; } }
@@ -80,11 +100,9 @@
   .more b:first-child { margin-top:0; }
   .others { margin-top:12px; }
   .others > summary { cursor:pointer; color:var(--accent); font-weight:600; }
-  .nav { display:flex; justify-content:space-between; align-items:center; margin-top:26px; gap:10px; flex-wrap:wrap; }
   button.btn { font:inherit; border:1px solid var(--line); background:#fff; padding:9px 18px; border-radius:8px; cursor:pointer; }
   button.btn.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
   .done-note { margin-top:20px; padding:14px 16px; background:var(--good-bg); color:var(--good); border-radius:8px; font-weight:600; }
-  .layer2 { margin-top:16px; font-size:13px; color:var(--muted); }
 
   /* risk chips on option cards */
   .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
@@ -158,17 +176,11 @@
   .sub-h span { display:block; font-size:12.5px; color:var(--muted); margin-top:1px; }
   .sub-h.risk { background:#eef2fd; border-left:5px solid #1f4fd8; }
   .sub-h.tax { background:#eaf6ef; border-left:5px solid #2e9e5b; }
-  .sub-h + .q { margin-top:10px; padding-top:0; border-top:0; }
   .vline { display:block; margin-top:3px; font-weight:700; font-size:12.5px; }
   .vline.risk { color:#1f4fd8; } .vline.tax { color:#0f5a31; }
   .xref { display:inline-block; margin-top:3px; padding:0 6px; border-radius:4px; background:#e3f4ea; color:#0f5a31; font-size:12.5px; font-weight:700; }
   .mit { display:block; margin-top:3px; color:#0f5a31; font-size:12.5px; font-weight:600; }
-  .group-h { margin:26px 0 0; padding:5px 12px; background:var(--accent-soft); color:var(--accent); font-weight:800; border-radius:8px; font-size:15px; }
-  .group-h + .q { margin-top:12px; padding-top:0; border-top:0; }
   .declink:focus-visible { outline:3px solid #8fa8f5; outline-offset:1px; border-radius:3px; }
-  .q.flashq { animation:qflash 1.8s ease-out; border-radius:8px; }
-  @keyframes qflash { 0%,40% { background:#fff0b3; box-shadow:0 0 0 8px #fff0b3; } 100% { background:transparent; box-shadow:0 0 0 8px transparent; } }
-  @media (prefers-reduced-motion:reduce){ .q.flashq { animation:none; background:#fff0b3; } }
   .sdet details summary { cursor:pointer; color:var(--accent); font-weight:600; margin-top:8px; }
   .formula { font-size:12px; color:var(--muted); margin-top:8px; }
 
@@ -176,19 +188,14 @@
   .contract { position:sticky; top:67px; max-height:calc(100vh - 79px); overflow:auto; }
   .contract h2 { font-size:20px; margin-top:0; }
   .toolbar { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 10px; }
-  .legend { font-size:12px; color:var(--muted); display:flex; gap:14px; flex-wrap:wrap; margin-bottom:8px; }
-  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
   .clause { padding:8px 10px 8px 12px; border-left:4px solid var(--line); margin:8px 0; border-radius:0 6px 6px 0; }
   .clause h4 { margin:0 0 3px; font-size:14px; }
   .clause p { margin:0; font-size:14px; }
   .clause.default { color:#777f92; background:#fafbfc; }
   .clause.set { border-left-color:var(--accent); background:var(--accent-soft); }
-  .clause.set.flash { animation:flash 1.2s ease-out; }
   .clause .tag { font-size:11px; font-weight:600; margin-left:6px; color:var(--muted); }
   .clause.set .tag { color:var(--accent); }
-  @keyframes flash { from { background:#ffe9a8; } to { background:var(--accent-soft); } }
   .ph { background:#fff4c2; padding:0 3px; border-radius:3px; color:#5a4300; }
-  @media (prefers-reduced-motion:reduce){ .clause.set.flash { animation:none; } html { scroll-behavior:auto; } }
   @media (max-width:960px){ .contract { position:static; max-height:none; overflow:visible; } }
 </style>
 </head>
@@ -208,13 +215,14 @@
     <span class="draft">DRAFT: not legal advice</span></div></header>
 
 <main>
-  <section class="panel" id="left" aria-live="polite"></section>
+  <section class="panel" id="left"></section>
   <section class="panel contract" id="right" aria-label="Contract preview"></section>
 </main>
 
 <script src="engine.js"></script>
 <script src="gaps.js"></script>
 <script src="grant.js"></script>
+<script src="site.js"></script>
 <script>
 "use strict";
 
@@ -232,12 +240,12 @@ function chipsFor(d, id, ch) {
 }
 
 function card(d, id, ch, open) {
-  const o = d.opts[id], sel = ch[d.id] === id, std = !d.noStd && d.std(ch) === id, rec = recommended(d, ch) === id;
+  const o = d.opts[id], sel = state.choice[d.id] === id, std = d.std(ch) === id, rec = recommended(d, ch) === id;
   const recTip = d.term || d.gate ? "Lowers risk or tax for this country" : "Lowest combined risk across Hong Kong, Finland and China";
   const chips = chipsFor(d, id, ch);
   return `<label class="card ${sel ? "selected" : ""} ${open ? "open" : ""} ${rec ? "rec" : ""}">
     <input type="radio" name="${d.id}" value="${id}" ${sel ? "checked" : ""}>
-    <span class="title">${esc(o.label)}${rec ? `<span class="recd" title="${recTip}">★ Recommended</span>` : ""}${std ? '<span class="std" title="The agreed term-sheet answer">Standard</span>' : ""}</span>
+    <span class="title">${esc(o.label)}${rec ? `<span class="recd" title="${recTip}">★ Recommended</span>` : ""}${std ? '<span class="std" title="Used in the draft until you choose">Default</span>' : ""}</span>
     <span class="gist">${esc(val(o.gist, ch))}</span>
     ${o.slider ? `<span class="slidr"><input type="range" data-slider="${o.slider.key}" data-unit="${esc(o.slider.unit)}" data-dec="${d.id}" data-opt="${id}" min="${o.slider.min}" max="${o.slider.max}" step="${o.slider.step}" value="${sliderVal(o.slider)}" aria-label="${esc(o.label)}"><output>${sliderVal(o.slider)}${esc(o.slider.unit)}</output></span>` : ""}
     ${chips ? (d.term ? chips : `<span class="chips" aria-label="Effect on risk">${chips}</span>`) : ""}
@@ -250,80 +258,95 @@ function card(d, id, ch, open) {
     </span></label>`;
 }
 
-/* Optional names for the parties; the contract shows a yellow blank for any left empty. */
-function namesPanel() {
+/* Optional party names are inserted into the draft and shared in the plan link. */
+function namesPanel(open) {
   const f = (k, label, ph) => `<label class="nm"><span>${label}</span><input type="text" data-name="${k}" value="${esc(nameParam(k) || "")}" placeholder="${ph}" autocomplete="off"></label>`;
-  return `<details class="names"><summary>Names for the contract (optional)</summary>
-    <div class="nmg">${f("co", "Company (the parent)", "e.g. Example Holdings Ltd.")}${f("fisub", "Finnish subsidiary", "e.g. Example Finland Oy")}${f("cnsub", "PRC subsidiary", "e.g. Example (Shanghai) Co., Ltd.")}</div>
-    <p class="small muted" style="margin:6px 0 0">Names stay in this page's address only; nothing is sent anywhere.</p></details>`;
+  return `<details class="names" ${open ? "open" : ""}><summary>Employing entities (optional)</summary>
+    <div class="nmg">${f("co", "Hong Kong parent", "e.g. Example Holdings Ltd.")}${f("fisub", "Finnish subsidiary", "e.g. Example Finland Oy")}${f("cnsub", "PRC subsidiary", "e.g. Example (Shanghai) Co., Ltd.")}</div>
+    <p class="small muted" style="margin:6px 0 0">Name the entities you intend to cover. These names fill in the draft and travel in the plan link. Choose whether to add Finland and China schedules in the country terms step.</p></details>`;
 }
 
-let lastCount = 0;
+let activeDecisionId = null;
+function builderDecisions(ch) {
+  const draft = withDefaults(ch);
+  return DECISIONS.filter(d => !d.skip(draft));
+}
+function currentDecision(ch) {
+  const questions = builderDecisions(ch);
+  return questions.find(d => d.id === activeDecisionId) || questions.find(d => ch[d.id] === undefined);
+}
+/* Drop choices invalidated by an edit; keep compatible later answers. */
+function applyBuilderChoice(id, value) {
+  const ch = state.choice;
+  ch[id] = value;
+  const draft = withDefaults(ch);
+  for (const key of Object.keys(ch)) if (draft[key] !== ch[key]) delete ch[key];
+}
+function showDecision(id) {
+  if (!builderDecisions(state.choice).some(d => d.id === id)) return;
+  activeDecisionId = id;
+  renderLeft(); renderRight();
+  $("#question-title").focus();
+}
 function renderLeft() {
-  const ch = state.choice, list = walk(ch);
-  const unanswered = list.find(x => !x.reason && ch[x.d.id] === undefined);
-  const cur = unanswered ? unanswered.d : DECISIONS[DECISIONS.length - 1];
-  const complete = !unanswered;
-  let lastStep = -1, lastGroup = "", lastSub = "";
-  const collapsed = new Set();
-  const body = list.map(({ d, reason }) => {
-    const num = DECISIONS.indexOf(d) + 1;
-    const head = d.step !== lastStep ? `<div class="phase-h">Step ${d.step + 1}: ${esc(FLOW[d.step])}</div>` : "";
-    lastStep = d.step;
-    const gh = d.group && d.group !== lastGroup ? `<div class="group-h">${esc(d.group)}</div>` : "";
-    if (d.group) lastGroup = d.group;
-    if (d.gate) lastSub = "";
-    // when a country was switched off, its terms collapse into one line
-    if (reason && d.term && Object.values(GATE_OFF).includes(reason)) {
-      if (collapsed.has(reason)) return "";
-      collapsed.add(reason);
-      const count = DECISIONS.filter(x => x.term && x.term.c === d.term.c).length;
-      return `${head}<div class="q skipped"><b>${esc(d.group)} terms (${count} questions)</b> Skipped. ${esc(reason)}</div>`;
-    }
-    if (reason) return `${head}<div class="q skipped"><b>${num}. ${esc(val(d.title, ch))}</b> Skipped. ${esc(reason)}</div>`;
-    const main = val(d.main, ch), other = val(d.other, ch);
-    const sh = d.sub && d.sub !== lastSub ? `<div class="sub-h ${d.sub}"><b>${SUB_NAME[d.sub]}</b><span>${esc(SUB_LINE[d.sub])}</span></div>` : "";
-    if (d.sub) lastSub = d.sub;
-    return `${head}${gh}${sh}<div class="q" id="q-${d.id}">
-      <h2>${num}. ${esc(val(d.title, ch))}</h2>
-      <div class="cards side" role="radiogroup" aria-label="${esc(val(d.title, ch))}">${main.map(id => card(d, id, ch, true)).join("")}</div>
-      ${other.length ? `<details class="others" ${other.includes(ch[d.id]) ? "open" : ""}><summary>${esc(d.otherLabel)}</summary><div class="cards">${other.map(id => card(d, id, ch, false)).join("")}</div></details>` : ""}
-    </div>`;
-  }).join("");
-  const doneSteps = FLOW.map((_, s) => { const ds = DECISIONS.filter(d => d.step === s); return ds.every(d => d.skip(ch) || ch[d.id] !== undefined); });
-  const answered = DECISIONS.filter(d => ch[d.id] !== undefined).length;
+  const ch = state.choice, questions = builderDecisions(ch);
+  const cur = currentDecision(ch), i = questions.indexOf(cur);
+  const answered = questions.filter(d => ch[d.id] !== undefined);
+  const next = questions[i + 1], previous = questions[i - 1];
+  const namesOpen = $("#left .names")?.open ?? answered.length === 0;
+  const historyOpen = $("#left .answer-history")?.open ?? false;
+  const quickOpen = $("#left .quick-fill")?.open ?? false;
+  const draft = withDefaults(ch);
+  const question = cur ? (() => {
+    const title = val(cur.title, draft), main = val(cur.main, draft), other = val(cur.other, draft);
+    const selected = ch[cur.id], stage = [FLOW[cur.step], cur.group].filter(Boolean).join(" · ");
+    const options = ids => ids.map(id => card(cur, id, draft, true)).join("");
+    return `<div class="question-stage">${esc(stage)}</div>
+      <div class="q" id="q-${cur.id}">
+        <h2 class="question-title" id="question-title" tabindex="-1">${esc(title)}</h2>
+        <p class="small muted">${selected === undefined ? "Choose an option to confirm this decision. The draft uses the default until you choose." : "Your choice is saved in this link."}</p>
+        <div class="cards side" role="radiogroup" aria-labelledby="question-title">${options(main)}</div>
+        ${other.length ? `<details class="others" ${other.includes(selected) ? "open" : ""}><summary>${esc(cur.otherLabel)}</summary><div class="cards">${options(other)}</div></details>` : ""}
+        <div class="question-actions">${previous ? `<button class="btn" type="button" data-edit="${previous.id}">Previous</button>` : "<span></span>"}
+          ${next ? `<button class="btn primary" type="button" data-edit="${next.id}" ${selected === undefined ? "disabled" : ""}>Next decision</button>` :
+            `<a href="contract.html" data-page>Review the full draft →</a>`}</div>
+      </div>`;
+  })() : `<div class="done-note">All applicable decisions have answers. Review the draft and its highlighted blanks.</div>
+    <div class="question-actions"><a href="contract.html" data-page>Review the full draft →</a></div>`;
   $("#left").innerHTML = `
-    <p class="layer2" style="margin:0 0 10px"><a href="start.html" data-page>How the planner works</a></p>
-    ${answered === 0 ? `<p class="layer2" style="margin:0 0 12px">Start by choosing what your team receives. The draft updates as you answer.</p>` : ""}
-    <ol class="steps" aria-label="Steps">${FLOW.map((s, i) => `<li class="${i === cur.step && !complete ? "here" : doneSteps[i] ? "done" : ""}">${i + 1}. ${esc(s)}</li>`).join("")}</ol>
-    ${namesPanel()}
-    <p class="keyline"><span class="recd" style="margin-left:0">★ Recommended</span> = lowest combined risk across Hong Kong, Finland and China, given your earlier answers (for country terms: lowers risk or tax). <span class="std" style="margin-left:0">Standard</span> = the agreed term sheet.</p>
-    ${body}
-    ${complete ? `<div class="done-note">All questions answered. Review the draft and fill in the highlighted blanks before sharing it with your advisers.</div>` : ""}
-    <div class="nav"><span class="small muted">${answered} answered</span>${complete ? "" : `<span><button class="btn" id="rec">Use the recommended answers for the rest</button> <button class="btn" id="std">Use the standard answers</button></span>`}</div>
-    <p class="layer2">Country terms exist for Finland and China only. Hong Kong employees are covered by the general terms (Hong Kong law).</p>
-    <p class="layer2"><b>About this tool.</b> A drafting and comparison aid for equity plans of a group with a Hong Kong parent company and staff in Hong Kong, Finland and mainland China. It is a draft generator, not legal or tax advice: have the result reviewed by counsel in each country. Risk ratings and tax figures come from desk research (some sources were only partly readable) and are marked with a confidence level where known. References name the statute, guidance or public source where one is cited; "Research notes" means the point comes from desk research without a single public citation.</p>`;
+    <h1 class="builder-heading" tabindex="-1">Builder</h1>
+    <div class="builder-progress"><strong>${answered.length} of ${questions.length} decisions answered</strong><a href="terms.html" data-page>See all terms</a></div>
+    ${namesPanel(namesOpen)}
+    ${question}
+    ${answered.length ? `<details class="answer-history" ${historyOpen ? "open" : ""}><summary>Review your answers (${answered.length})</summary><ul>${answered.map(d => `<li><button type="button" class="answer-edit" data-edit="${d.id}">${esc(val(d.title, draft))}<strong>${esc(d.opts[ch[d.id]].label)}</strong></button></li>`).join("")}</ul></details>` : ""}
+    ${answered.length < questions.length ? `<details class="quick-fill" ${quickOpen ? "open" : ""}><summary>Fill remaining decisions</summary><p class="small muted">The standard choices follow the term sheet. Recommended choices reflect the tool's desk research.</p>
+      <button class="btn" type="button" id="std">Use standard choices</button> <button class="btn" type="button" id="rec">Use recommended choices</button></details>` : ""}`;
+  document.querySelectorAll("#left [data-edit]").forEach(b => b.onclick = () => showDecision(b.dataset.edit));
   document.querySelectorAll("#left input[type=radio]").forEach(r => r.onchange = () => {
-    state.choice[r.name] = r.value; sanitize(); update({ jump: true });
-    const w = walk(state.choice), n = w.length;
-    if (n > lastCount) { const target = [...w].reverse().find(x => !x.reason); const el = target && document.getElementById("q-" + target.d.id); if (el) el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" }); }
-    lastCount = n;
+    activeDecisionId = r.name;
+    applyBuilderChoice(r.name, r.value);
+    update();
+    $("#left input[type=radio]:checked")?.focus({ preventScroll: true });
   });
-  // sliders: dragging updates the contract live; releasing also selects the option the slider belongs to
   document.querySelectorAll("#left input[data-slider]").forEach(sl => {
     sl.oninput = () => {
       const p = new URLSearchParams(location.hash.slice(1)); p.set(sl.dataset.slider, sl.value); history.replaceState(null, "", "#" + p.toString());
-      sl.nextElementSibling.textContent = sl.value + sl.dataset.unit; renderRight({ jump: true });
+      sl.nextElementSibling.textContent = sl.value + sl.dataset.unit; renderRight();
     };
-    sl.onchange = () => { state.choice[sl.dataset.dec] = sl.dataset.opt; sanitize(); update({ jump: true }); };
+    sl.onchange = () => {
+      activeDecisionId = sl.dataset.dec;
+      applyBuilderChoice(sl.dataset.dec, sl.dataset.opt);
+      update();
+      $(`#left input[data-slider="${sl.dataset.slider}"]`)?.focus({ preventScroll: true });
+    };
   });
   document.querySelectorAll("#left input[data-name]").forEach(inp => inp.oninput = () => {
     const p = new URLSearchParams(location.hash.slice(1)); inp.value.trim() ? p.set(inp.dataset.name, inp.value) : p.delete(inp.dataset.name);
     history.replaceState(null, "", "#" + p.toString()); renderRight(); document.querySelectorAll("a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
   });
-  const sb = $("#std"); if (sb) sb.onclick = () => { fillStandard(); update(); };
-  const rb = $("#rec"); if (rb) rb.onclick = () => { fillRecommended(); update(); };
-  lastCount = list.length;
+  const sb = $("#std"); if (sb) sb.onclick = () => { fillStandard(); activeDecisionId = null; update(); $(".builder-heading")?.focus(); };
+  const rb = $("#rec"); if (rb) rb.onclick = () => { fillRecommended(); activeDecisionId = null; update(); $(".builder-heading")?.focus(); };
+  document.querySelectorAll("#left a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
 }
 
 /* Compatibility scorecard: one tile per market, details for the selected market. */
@@ -358,45 +381,49 @@ function scorecard(ch) {
     <p class="formula">Score = 100 minus 3 per low, 10 per medium and 30 per high problem, over the ${answered} question${answered === 1 ? "" : "s"} answered so far. Red if any high problem or below 50; yellow if any medium or below 80; otherwise green. Based only on the research notes behind this tool; not a legal clearance.</p></div>`;
 }
 
-let prev = {}, prevNotice = "";
-/* Move the contract pane to the clause a choice just changed (side-by-side layout only; the stacked layout is left alone). */
+const decisionClauses = d => new Set([...d.by, ...(AFFECTS[d.id] || [])]);
+
+/* Move the contract pane to a section in the full preview. */
 function jumpTo(panel, el) {
-  if (!el || !matchMedia("(min-width: 961px)").matches) return;
-  const bar = panel.querySelector(".sticky-scores");
-  panel.scrollTo({ top: Math.max(0, el.offsetTop - (bar ? bar.offsetHeight : 0) - 10), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  if (!el) return;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const behavior = reduced ? "auto" : "smooth";
+  if (matchMedia("(min-width: 961px)").matches) {
+    panel.scrollTo({ top: panel.scrollTop + el.getBoundingClientRect().top - panel.getBoundingClientRect().top - 10, behavior });
+  } else {
+    el.scrollIntoView({ behavior, block: "start" });
+  }
 }
-function renderRight(opts) {
-  const ch = state.choice, t = compose(ch), panel = $("#right"), keep = panel.scrollTop;
-  const rows = CLAUSES.map(([id, title]) => {
-    const set = clauseBy(id).some(k => ch[k] !== undefined) || t._x.has(id);
-    return { id, title, html: t[id], set };
-  });
-  const n = Object.keys(ch).length, noticeHtml = grantNoticeHtml(ch);
+function renderRight() {
+  const ch = state.choice, draft = withDefaults(ch), t = compose(draft), panel = $("#right"), keep = panel.scrollTop;
+  const risksOpen = $("#risk-preview")?.open;
+  const fullOpen = $("#full-preview")?.open;
+  const unresolved = builderDecisions(ch).filter(d => ch[d.id] === undefined);
+  const rows = CLAUSES.map(([id, title]) => ({
+    id, title, html: t[id], pending: unresolved.some(d => decisionClauses(d).has(id))
+  }));
+  const clause = c => `<div class="clause ${c.pending ? "default" : "set"}"><h4>${esc(c.title)}${c.pending ? '<span class="tag">Uses defaults</span>' : ""}</h4><p>${c.html}</p></div>`;
+  const current = currentDecision(ch);
+  const affected = current ? rows.filter(c => decisionClauses(current).has(c.id)) : [];
+  const noticeHtml = grantNoticeHtml(draft);
   panel.innerHTML = `
-    ${scorecard(ch)}
-    <div class="toolbar"><button class="btn" id="copy">Copy plan and notice</button><button class="btn" id="dlplan">Download plan .md</button><button class="btn" id="dlnotice">Download notice .md</button><button class="btn" id="dlall">Download both</button></div>
-    <div class="small muted">Jump to: <button class="linkbtn" type="button" data-jump="plan-doc">The Plan</button> · <button class="linkbtn" type="button" data-jump="grant-doc">The Grant Notice</button></div>
-    <h2 id="plan-doc">Part 1: The Plan</h2>
-    <div class="small muted">Written once and reused for every employee: nothing in it is personal, so it does not have to be rewritten per grant. ${n ? n + " choice" + (n > 1 ? "s" : "") + " made" : "Nothing chosen yet"}; everything else shows the standard terms.</div>
-    <div class="legend"><span><i style="background:var(--accent)"></i>Shaped by your choices</span><span><i style="background:#c9cfdb"></i>Standard terms, not yet chosen</span></div>
-    ${rows.map(c => {
-      const changed = prev[c.id] !== undefined && prev[c.id] !== c.html && c.set;
-      return `<div class="clause ${c.set ? "set" : "default"} ${changed ? "flash" : ""}" id="cl-${c.id}"><h4>${esc(c.title)}<span class="tag">${c.set ? "your choices" : "standard"}</span></h4><p>${c.html}</p></div>`;
-    }).join("")}
-    <h2 id="grant-doc" class="part2">Part 2: The Grant Notice</h2>
-    <div class="small muted">One short page per employee: only what is personal to them (who, how many, when, at what price). It refers to the Plan for everything else.</div>
-    ${noticeHtml}
-    <p class="small muted">Yellow text <span class="ph">[like this]</span> is a blank to fill in.</p>`;
-  const changedClause = panel.querySelector(".clause.flash"), noticeChanged = prevNotice !== "" && prevNotice !== noticeHtml;
-  prev = Object.fromEntries(rows.map(c => [c.id, c.html])); prevNotice = noticeHtml;
-  panel.scrollTop = keep;   // rebuilding the pane must not throw the reader back to the top
-  if (opts && opts.jump) jumpTo(panel, changedClause || (noticeChanged ? document.getElementById("grant-doc") : null));
-  document.querySelectorAll("#right [data-jump]").forEach(b => b.onclick = () => { const el = document.getElementById(b.dataset.jump); if (!el) return; if (matchMedia("(min-width: 961px)").matches) jumpTo(panel, el); else el.scrollIntoView({ behavior: "smooth" }); });
-  document.querySelectorAll("#right .declink").forEach(b => b.onclick = () => {
-    const el = document.getElementById("q-" + b.dataset.q); if (!el) return;
-    el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
-    el.classList.remove("flashq"); void el.offsetWidth; el.classList.add("flashq");
-  });
+    <div class="question-stage">Draft preview</div>
+    ${affected.length ? `<div class="impact"><h3>Clauses affected by this decision</h3>${affected.map(clause).join("")}</div>` : ""}
+    <a class="linkbtn" href="${pageHref("contract.html")}">Open Contract text →</a>
+    <details class="preview-disclosure" id="risk-preview" ${risksOpen ? "open" : ""}><summary>Compatibility by market</summary>${scorecard(ch)}</details>
+    <details class="preview-disclosure" id="full-preview" ${fullOpen ? "open" : ""}><summary>Full plan and Grant Notice</summary>
+      <div class="toolbar"><button class="btn" id="copy">Copy plan and notice</button><button class="btn" id="dlplan">Download plan .md</button><button class="btn" id="dlnotice">Download notice .md</button><button class="btn" id="dlall">Download both</button></div>
+      <div class="small muted">Jump to: <button class="linkbtn" type="button" data-jump="plan-doc">The Plan</button> · <button class="linkbtn" type="button" data-jump="grant-doc">The Grant Notice</button></div>
+      <h2 id="plan-doc">Part 1: The Plan</h2>
+      <p class="small muted">${unresolved.length ? `${unresolved.length} applicable decisions still use defaults.` : "All applicable decisions have answers."}</p>
+      ${rows.map(clause).join("")}
+      <h2 id="grant-doc" class="part2">Part 2: The Grant Notice</h2>
+      ${noticeHtml}
+      <p class="small muted">Yellow text <span class="ph">[like this]</span> is a blank to fill in.</p>
+    </details>`;
+  panel.scrollTop = keep;
+  document.querySelectorAll("#right [data-jump]").forEach(b => b.onclick = () => jumpTo(panel, document.getElementById(b.dataset.jump)));
+  document.querySelectorAll("#right .declink").forEach(b => b.onclick = () => showDecision(b.dataset.q));
   const order = Object.keys(JUR);
   const pick = (j, focus) => { state.view = j; writeHash(); const k = panel.scrollTop; renderRight(); panel.scrollTop = k; if (focus) { const t = document.getElementById("tab-" + j); if (t) t.focus(); } };
   document.querySelectorAll("#right .tab").forEach(b => {
@@ -408,10 +435,10 @@ function renderRight(opts) {
     };
   });
   const save = (name, text) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" })); a.download = name; a.click(); URL.revokeObjectURL(a.href); };
-  $("#copy").onclick = () => navigator.clipboard && navigator.clipboard.writeText(toText(rows) + "\n\n---\n\n" + grantNoticeText(ch)).then(() => { const b = $("#copy"), old = b.textContent; b.textContent = "Copied"; setTimeout(() => b.textContent = old, 1200); });
+  $("#copy").onclick = () => navigator.clipboard && navigator.clipboard.writeText(toText(rows) + "\n\n---\n\n" + grantNoticeText(draft)).then(() => { const b = $("#copy"), old = b.textContent; b.textContent = "Copied"; setTimeout(() => b.textContent = old, 1200); });
   $("#dlplan").onclick = () => save("esop-plan.md", toText(rows));
-  $("#dlnotice").onclick = () => save("esop-grant-notice.md", grantNoticeText(ch));
-  $("#dlall").onclick = () => { save("esop-plan.md", toText(rows)); setTimeout(() => save("esop-grant-notice.md", grantNoticeText(ch)), 300); };
+  $("#dlnotice").onclick = () => save("esop-grant-notice.md", grantNoticeText(draft));
+  $("#dlall").onclick = () => { save("esop-plan.md", toText(rows)); setTimeout(() => save("esop-grant-notice.md", grantNoticeText(draft)), 300); };
 }
 function strip(h) { const d = document.createElement("div"); d.innerHTML = h.replace(/<br>/g, "\n"); return d.textContent; }
 function toText(rows) {
