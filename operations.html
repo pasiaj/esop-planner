@@ -5,17 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ESOP tool: running the plan</title>
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="operations.css">
 </head>
 <body>
 <div id="head"></div>
-<div class="wrap">
+<main class="wrap ops-page">
   <h1 class="page">Running the plan</h1>
-  <p class="lead">What the company has to do, and when, to run the equity plan you built. The list changes with your choices and the countries your staff work in.</p>
+  <p class="lead">Work through what needs to happen before the first grant, then find the duties for each event as the plan runs.</p>
   <div id="banner"></div>
   <div id="controls" class="card ops-ctl"></div>
-  <div id="overview"></div>
-  <div id="list"></div>
-</div>
+  <section id="t-setup" class="ops-setup" aria-labelledby="setup-title"></section>
+  <section id="later" class="section" aria-labelledby="later-title">
+    <h2 id="later-title" tabindex="-1">After the plan is set up</h2>
+    <div id="overview"></div>
+    <div id="list"></div>
+  </section>
+</main>
 <script src="engine.js"></script>
 <script src="gaps.js"></script>
 <script src="site.js"></script>
