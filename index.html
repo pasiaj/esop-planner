@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ESOP builder</title>
+<script>
+  // The directory URL is the front door. Explicit Builder and saved links still open the draft.
+  if (location.pathname.endsWith("/") && !location.hash) {
+    location.replace("start.html" + location.search);
+  }
+</script>
 <style>
   :root { --bg:#f6f7f9; --panel:#fff; --ink:#1c2230; --muted:#5d6578; --line:#d9dde6; --accent:#1f4fd8; --accent-soft:#e8eefc; --warn:#8a5300; --warn-bg:#fff1d6; --good:#14683a; --good-bg:#e3f4ea; }
   * { box-sizing: border-box; }
@@ -189,7 +195,16 @@
 <body>
 <header class="site"><div class="site-in">
     <span class="logo" id="logo">ESOP tool</span>
-    <nav class="sitenav" aria-label="Pages"><a href="start.html" data-page>Start here</a><a href="index.html" aria-current="page">Builder</a><a href="explainer.html" data-page>Explainer</a><a href="outcome.html" data-page>How it applies to me</a><a href="scenarios.html" data-page>Scenarios</a><a href="operations.html" data-page>Running the plan</a><a href="terms.html" data-page>Terms table</a><a href="contract.html" data-page>Contract</a></nav>
+    <nav class="sitenav" aria-label="Pages">
+      <a href="start.html" data-page>Start here</a>
+      <a href="index.html" aria-current="page">Builder</a>
+      <a href="terms.html" data-page>Terms table</a>
+      <a href="contract.html" data-page>Contract text</a>
+      <a href="scenarios.html" data-page>Scenarios</a>
+      <a href="operations.html" data-page>Running the plan</a>
+      <a href="explainer.html" data-page>Explainer</a>
+      <a href="outcome.html" data-page>How it applies to me</a>
+    </nav>
     <span class="draft">DRAFT: not legal advice</span></div></header>
 
 <main>
@@ -278,12 +293,13 @@ function renderLeft() {
   const doneSteps = FLOW.map((_, s) => { const ds = DECISIONS.filter(d => d.step === s); return ds.every(d => d.skip(ch) || ch[d.id] !== undefined); });
   const answered = DECISIONS.filter(d => ch[d.id] !== undefined).length;
   $("#left").innerHTML = `
-    <p class="layer2" style="margin:0 0 10px">New here? <a href="start.html" data-page>Take the two-minute tour</a> of how the pages fit together.</p>
+    <p class="layer2" style="margin:0 0 10px"><a href="start.html" data-page>How the planner works</a></p>
+    ${answered === 0 ? `<p class="layer2" style="margin:0 0 12px">Start by choosing what your team receives. The draft updates as you answer.</p>` : ""}
     <ol class="steps" aria-label="Steps">${FLOW.map((s, i) => `<li class="${i === cur.step && !complete ? "here" : doneSteps[i] ? "done" : ""}">${i + 1}. ${esc(s)}</li>`).join("")}</ol>
     ${namesPanel()}
     <p class="keyline"><span class="recd" style="margin-left:0">★ Recommended</span> = lowest combined risk across Hong Kong, Finland and China, given your earlier answers (for country terms: lowers risk or tax). <span class="std" style="margin-left:0">Standard</span> = the agreed term sheet.</p>
     ${body}
-    ${complete ? `<div class="done-note">All questions answered. The contract on the right is complete apart from the yellow blanks.</div>` : ""}
+    ${complete ? `<div class="done-note">All questions answered. Review the draft and fill in the highlighted blanks before sharing it with your advisers.</div>` : ""}
     <div class="nav"><span class="small muted">${answered} answered</span>${complete ? "" : `<span><button class="btn" id="rec">Use the recommended answers for the rest</button> <button class="btn" id="std">Use the standard answers</button></span>`}</div>
     <p class="layer2">Country terms exist for Finland and China only. Hong Kong employees are covered by the general terms (Hong Kong law).</p>
     <p class="layer2"><b>About this tool.</b> A drafting and comparison aid for equity plans of a group with a Hong Kong parent company and staff in Hong Kong, Finland and mainland China. It is a draft generator, not legal or tax advice: have the result reviewed by counsel in each country. Risk ratings and tax figures come from desk research (some sources were only partly readable) and are marked with a confidence level where known. References name the statute, guidance or public source where one is cited; "Research notes" means the point comes from desk research without a single public citation.</p>`;

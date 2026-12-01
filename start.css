@@ -1,0 +1,111 @@
+.welcome {
+  --welcome-bg: #f5f7ef;
+  --welcome-ink: #172625;
+  --welcome-muted: #475854;
+  --welcome-border: #d3ddd3;
+  --welcome-green: #174e42;
+  --welcome-mint: #c9efbc;
+  background: var(--welcome-bg);
+  color: var(--welcome-ink);
+  line-height: 1.5;
+}
+.welcome-wrap { width: min(1192px, calc(100% - 112px)); margin-inline: auto; }
+.welcome-header { border-bottom: 1px solid var(--welcome-border); }
+.welcome-header-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 68px; }
+.welcome a { color: var(--welcome-green); }
+.welcome a:focus-visible { outline: 3px solid #347568; outline-offset: 4px; border-radius: 4px; }
+.welcome-brand { display: inline-flex; align-items: center; gap: 11px; font-size: 17px; font-weight: 760; letter-spacing: -.025em; text-decoration: none; }
+.welcome-mark { display: flex; align-items: flex-end; justify-content: center; gap: 3px; width: 30px; height: 30px; padding: 7px; border-radius: 8px; background: var(--welcome-green); }
+.welcome-mark i { width: 4px; height: 45%; border-radius: 1px; background: var(--welcome-mint); }
+.welcome-mark i:nth-child(2) { height: 72%; }
+.welcome-mark i:nth-child(3) { height: 100%; }
+.welcome-nav { display: flex; gap: 24px; font-size: 14px; font-weight: 650; }
+.welcome-nav a { text-decoration: none; }
+.welcome-nav a:hover, .welcome-text-link:hover, .tool-link:hover strong { text-decoration: underline; text-underline-offset: .22em; }
+
+.welcome-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(30px, 5vw, 72px); padding: clamp(44px, 6vw, 82px) 0 clamp(40px, 5vw, 66px); }
+.welcome-intro h1 { margin: 0; max-width: 16ch; font-size: clamp(2.65rem, 5.2vw, 4.65rem); line-height: 1.005; letter-spacing: -.062em; font-weight: 750; text-wrap: balance; }
+.welcome-intro h1 em { color: var(--welcome-green); font-style: normal; }
+.welcome-lead { max-width: 49ch; margin: 23px 0 0; color: var(--welcome-muted); font-size: clamp(1.05rem, 1.6vw, 1.2rem); line-height: 1.55; }
+.welcome-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 26px; }
+.welcome-button { display: inline-flex; align-items: center; gap: 14px; min-height: 48px; padding: 10px 17px; border-radius: 8px; background: var(--welcome-green); font-size: 15px; font-weight: 740; text-decoration: none; }
+.welcome a.welcome-button { color: #fff; }
+.welcome-button:hover { background: #103c32; }
+.welcome-text-link { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; min-height: 44px; padding-block: 10px; font-size: 15px; font-weight: 720; text-decoration: none; }
+
+.welcome-routes { position: relative; margin: 0; overflow: hidden; border-radius: 18px; background: #102a24; color: #f4fbf1; }
+.welcome-routes img { display: block; width: 100%; height: auto; }
+.route-label { position: absolute; left: 79%; display: flex; align-items: center; gap: 7px; padding: 5px 9px; transform: translate(-50%, -50%); border: 1px solid #ffffff36; border-radius: 7px; background: #102d26; font-size: clamp(.69rem, 1.24vw, .875rem); font-weight: 720; line-height: 1.2; white-space: nowrap; }
+.route-group { left: 22%; top: 28%; color: #d7eee3; }
+.route-hk { top: 12.6%; color: #d9ffec; }
+.route-cn { top: 34.8%; left: 80.5%; color: #bdfcf0; }
+.route-fi { top: 57%; color: #ffe4ae; }
+.route-icon { position: relative; flex: 0 0 15px; width: 15px; height: 15px; }
+.route-flower i { position: absolute; top: 1px; left: 6px; width: 4px; height: 6px; transform-origin: 1.5px 6.5px; border-radius: 85% 50% 64% 28%; background: currentColor; }
+.route-flower i:nth-child(2) { transform: rotate(72deg); }
+.route-flower i:nth-child(3) { transform: rotate(144deg); }
+.route-flower i:nth-child(4) { transform: rotate(216deg); }
+.route-flower i:nth-child(5) { transform: rotate(288deg); }
+.route-stars::before, .route-stars::after { position: absolute; background: currentColor; content: ""; }
+.route-stars::before { top: 2px; left: 0; width: 10px; height: 10px; clip-path: polygon(50% 0, 62% 35%, 100% 38%, 71% 62%, 79% 100%, 50% 78%, 21% 100%, 29% 62%, 0 38%, 38% 35%); }
+.route-stars::after { top: 2px; right: 2px; width: 2px; height: 2px; border-radius: 50%; box-shadow: 2px 3px currentColor, 2px 6px currentColor, 0 9px currentColor; }
+.route-cross { border: 1px solid currentColor; border-radius: 2px; background: linear-gradient(90deg, transparent 4px, currentColor 4px 6px, transparent 6px), linear-gradient(transparent 5px, currentColor 5px 7px, transparent 7px); height: 12px; }
+
+
+.workflow-intro h2, .comparison-intro h2 { margin: 0; font-size: clamp(1.9rem, 3.5vw, 3.25rem); line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; }
+.workflow-card h3, .comparison-card h3 { margin: 0; font-size: clamp(1.15rem, 2.2vw, 1.48rem); line-height: 1.2; letter-spacing: -.03em; }
+
+.welcome-workflow { padding: clamp(30px, 5vw, 60px) 0; border-top: 1px solid var(--welcome-border); scroll-margin-top: 20px; }
+.workflow-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .87fr); gap: 16px 46px; align-items: end; margin-bottom: 26px; }
+.workflow-intro h2 { max-width: 18ch; }
+.workflow-intro p { margin: 0; max-width: 52ch; color: var(--welcome-muted); }
+.workflow-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px; margin: 0; padding: 0; list-style: none; }
+.workflow-card { min-width: 0; padding: clamp(17px, 2.2vw, 27px); border: 1px solid var(--welcome-border); border-radius: 12px; background: #e9f1e7; }
+.workflow-image { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; margin-top: 13px; border-radius: 8px; background: #102a24; }
+.tool-links { margin: 12px 0 0; padding: 0; list-style: none; }
+.tool-links li { border-top: 1px solid #c5d7ca; }
+.tool-link { display: grid; grid-template-columns: 35px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 12px 0; text-decoration: none; }
+.tool-links li:last-child .tool-link { padding-bottom: 0; }
+.tool-link strong, .tool-link small { display: block; }
+.tool-link strong { font-size: .95rem; }
+.tool-link small { margin-top: 2px; color: var(--welcome-muted); font-size: .875rem; line-height: 1.45; }
+.tool-icon { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 8px; background: #d7e8da; color: var(--welcome-green); }
+.tool-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.65px; stroke-linecap: round; stroke-linejoin: round; }
+.tool-arrow { font-weight: 720; }
+
+
+.welcome-comparison { margin-bottom: 30px; padding: clamp(22px, 4vw, 46px); border-radius: 16px; background: #16352f; color: #f4fbf1; }
+.comparison-intro p { margin: 10px 0 0; color: #deebe2; }
+.comparison-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+.comparison-card { padding: clamp(16px, 2.4vw, 27px); border: 1px solid #58776d; border-radius: 10px; background: #1c3e36; }
+.comparison-card dl { display: grid; gap: 12px; margin: 17px 0 11px; }
+.comparison-card dl div { padding-top: 10px; border-top: 1px solid #58776d; }
+.comparison-card dt { font-size: .85rem; font-weight: 720; }
+.comparison-card dd { margin: 3px 0 0; color: #deebe2; font-size: .925rem; }
+.welcome-comparison a { color: var(--welcome-mint); }
+.welcome-comparison a:focus-visible { outline-color: var(--welcome-mint); }
+.welcome-footer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .87fr); gap: 20px 46px; border-top: 1px solid var(--welcome-border); padding: 19px 0 42px; }
+.welcome-footer p { max-width: 59ch; margin: 0; color: var(--welcome-muted); font-size: .875rem; }
+.welcome-footer strong { color: var(--welcome-ink); }
+
+@media (max-width: 950px) {
+  .welcome-wrap { width: calc(100% - 64px); }
+  .welcome-hero { gap: 26px; }
+}
+@media (max-width: 740px) {
+  .welcome-wrap { width: calc(100% - 36px); }
+  .welcome-header-inner { min-height: 62px; }
+  .welcome-nav { gap: 12px; font-size: .82rem; }
+  .welcome-hero, .workflow-intro, .workflow-grid, .comparison-grid, .welcome-footer { grid-template-columns: 1fr; }
+  .welcome-hero { gap: 24px; padding: 37px 0 29px; }
+  .welcome-intro h1 { font-size: clamp(2.55rem, 9.5vw, 4.15rem); }
+  .welcome-lead { margin-top: 16px; }
+  .welcome-actions { margin-top: 17px; }
+  .workflow-intro { margin-bottom: 18px; }
+}
+@media (max-width: 380px) {
+  .welcome-nav { gap: 9px; }
+  .welcome-brand { gap: 6px; font-size: .95rem; }
+  .route-cn { left: 77%; }
+  .route-label { padding-inline: 7px; gap: 5px; }
+}
