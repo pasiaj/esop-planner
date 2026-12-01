@@ -8,15 +8,17 @@
 <style>
 .contract-note { max-width:860px; margin:0 auto 12px; }
 .contract [id] { scroll-margin-top:70px; }
-.ct-default { display:inline-block; margin:0 0 6px; font-size:.78rem; color:var(--muted); }
+.ctc { border-right:5px solid transparent; padding-right:14px; margin-right:-19px; }
+.ctc.standard { border-right-color:#d5dae4; }
+.ctc.modified { border-right-color:var(--teal); }
 @media (max-width:620px) { .contract { padding:18px; } }
 @media print {
-  header.site, .contract-note, .ct-default { display:none !important; }
+  header.site, .contract-note { display:none !important; }
   body { background:#fff; }
   .wrap { padding:0; max-width:none; }
   .contract { border:0; padding:0; max-width:none; margin:0; }
   .contract h2.part2 { break-before:page; border:0; padding-top:0; margin-top:0; }
-  .contract .ctc { break-inside:avoid; }
+  .contract .ctc { break-inside:avoid; border-right:0; padding-right:0; margin-right:0; }
 }
 </style>
 </head>
