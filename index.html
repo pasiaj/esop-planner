@@ -308,7 +308,7 @@ function renderLeft() {
     return `<div class="question-stage">${esc(stage)}</div>
       <div class="q" id="q-${cur.id}">
         <h2 class="question-title" id="question-title" tabindex="-1">${esc(title)}</h2>
-        <p class="small muted">${selected === undefined ? "Choose an option to confirm this decision. The draft uses the default until you choose." : "Your choice is saved in this link."}</p>
+        <p class="small muted">${selected === undefined ? "Choose an option to confirm this decision. The draft uses the default until you choose." : "Your choice is included in this link."}</p>
         <div class="cards side" role="radiogroup" aria-labelledby="question-title">${options(main)}</div>
         ${other.length ? `<details class="others" ${other.includes(selected) ? "open" : ""}><summary>${esc(cur.otherLabel)}</summary><div class="cards">${options(other)}</div></details>` : ""}
         <div class="question-actions">${previous ? `<button class="btn" type="button" data-edit="${previous.id}">Previous</button>` : "<span></span>"}
@@ -319,7 +319,7 @@ function renderLeft() {
     <div class="question-actions"><a href="contract.html" data-page>Review the full draft →</a></div>`;
   $("#left").innerHTML = `
     <h1 class="builder-heading" tabindex="-1">Builder</h1>
-    <div class="builder-progress"><strong>${answered.length} of ${questions.length} decisions answered</strong><a href="terms.html" data-page>See all terms</a></div>
+    <div class="builder-progress"><strong>${answered.length} of ${questions.length} decisions answered</strong><div class="builder-progress-actions"><a href="terms.html" data-page>See all terms</a>${answered.length ? `<button class="linkbtn" id="startover" type="button">Start over</button>` : ""}</div></div>
     ${namesPanel(namesOpen)}
     ${question}
     ${answered.length ? `<details class="answer-history" ${historyOpen ? "open" : ""}><summary>Review your answers (${answered.length})</summary><ul>${answered.map(d => `<li><button type="button" class="answer-edit" data-edit="${d.id}">${esc(val(d.title, draft))}<strong>${esc(d.opts[ch[d.id]].label)}</strong></button></li>`).join("")}</ul></details>` : ""}
@@ -335,7 +335,7 @@ function renderLeft() {
   document.querySelectorAll("#left input[data-slider]").forEach(sl => {
     sl.oninput = () => {
       const p = new URLSearchParams(location.hash.slice(1)); p.set(sl.dataset.slider, sl.value); history.replaceState(null, "", "#" + p.toString());
-      sl.nextElementSibling.textContent = sl.value + sl.dataset.unit; renderRight();
+      sl.nextElementSibling.textContent = sl.value + sl.dataset.unit; renderRight(); syncBuilderLinks();
     };
     sl.onchange = () => {
       activeDecisionId = sl.dataset.dec;
@@ -346,8 +346,19 @@ function renderLeft() {
   });
   document.querySelectorAll("#left input[data-name]").forEach(inp => inp.oninput = () => {
     const p = new URLSearchParams(location.hash.slice(1)); inp.value.trim() ? p.set(inp.dataset.name, inp.value) : p.delete(inp.dataset.name);
-    history.replaceState(null, "", "#" + p.toString()); renderRight(); document.querySelectorAll("a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
+    history.replaceState(null, "", "#" + p.toString()); renderRight(); syncBuilderLinks();
   });
+  const startOver = $("#startover");
+  if (startOver) startOver.onclick = () => {
+    if (!confirm("Clear the saved plan in this browser and start a new one?")) return;
+    forgetPlan();
+    state.choice = {};
+    state.view = "hk";
+    activeDecisionId = null;
+    history.replaceState(null, "", location.pathname + location.search);
+    update();
+    $("#question-title").focus();
+  };
   const sb = $("#std"); if (sb) sb.onclick = () => { fillStandard(); activeDecisionId = null; update(); $(".builder-heading")?.focus(); };
   const rb = $("#rec"); if (rb) rb.onclick = () => { fillRecommended(); activeDecisionId = null; update(); $(".builder-heading")?.focus(); };
   document.querySelectorAll("#left a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
