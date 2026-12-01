@@ -1,26 +1,19 @@
 .explainer-layout main { min-width: 0; }
-.explainer-overview { scroll-margin-top: 120px; }
-.explainer-questions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.explainer-questions .card { display: flex; flex-direction: column; border-color: #d3ddd3; background: #f5f7ef; }
-.explainer-questions .card h2 { margin: 0 0 6px; color: #172625; font-size: 1.04rem; }
-.explainer-questions p { margin: 0 0 10px; color: #475854; }
-.explainer-questions a { align-self: flex-start; margin-top: auto; color: #174e42; font-size: .875rem; font-weight: 680; }
-.explainer-source, .explainer-reference > p { margin: 12px 0 0; color: var(--muted); font-size: .9rem; }
-.explainer-clause-links summary { padding: 8px 10px; color: var(--muted); font-size: 14px; cursor: pointer; }
-.explainer-glossary { display: grid; gap: 8px; margin: 8px 0 2px; }
-.explainer-glossary dt { font-weight: 650; }
-.explainer-glossary dd { margin: 0; color: var(--muted); }
+.explainer-reference-link { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; }
+.explainer-definitions { margin-top: 30px; }
+.explainer-defs { max-width: 52rem; margin: 10px 0 12px; }
+.explainer-defs > div {
+  display: grid;
+  grid-template-columns: minmax(0, 10.5rem) minmax(0, 1fr);
+  gap: 4px 20px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.explainer-defs dt { font-weight: 700; }
+.explainer-defs dd { margin: 0; }
 @media (max-width: 980px) {
   .explainer-layout .side { order: 1; }
 }
-@media (max-width: 640px) {
-  .explainer-questions { grid-template-columns: 1fr; }
+@media (max-width: 600px) {
+  .explainer-defs > div { grid-template-columns: minmax(0, 1fr); }
 }
-
-.explainer-def-why { max-width: 70ch; margin: 4px 0 8px; }
-.explainer-defs-box { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
-.explainer-defs-box summary { padding: 9px 12px; cursor: pointer; font-weight: 650; }
-.explainer-defs { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 0 28px; margin: 0; padding: 0 14px 10px; }
-.explainer-defs > div { padding: 7px 0; border-top: 1px solid var(--line); }
-.explainer-defs dt { font-weight: 650; font-size: .92rem; }
-.explainer-defs dd { margin: 1px 0 0; color: var(--muted); font-size: .88rem; line-height: 1.45; }

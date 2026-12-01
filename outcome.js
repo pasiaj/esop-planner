@@ -5,6 +5,120 @@ const DEF = { hk: { units: 1000, gp: 78, xp: 312, sal: 1200000 }, fi: { units: 1
 const JOBS = [["stay", "I stay until the exit"], ["resign", "I resign"], ["redundant", "I am made redundant"], ["cause", "I am dismissed for serious misconduct (Cause)"], ["fraud", "I am dismissed for fraud or theft (Cause)"], ["death", "I die"]];
 let CH, GIVEN, TOTAL;
 
+/* ---------- the employee guide ---------- */
+function employeeQuestions(ch) {
+  const instrument = ch.instrument;
+  const award = {
+    options: "You receive options. Each gives you the right to buy a share at the exercise price.",
+    units: "You receive cash-settled units. The plan uses the share value to calculate what you may be paid.",
+    purchase: "You receive an offer to buy company shares at the subscription price.",
+    restricted: "You receive shares at no purchase price, subject to the plan’s vesting and forfeiture rules."
+  }[instrument];
+  const timing = {
+    exit: "at a liquidity event defined in the plan",
+    windows: "at a liquidity event defined in the plan or during a window the Board opens",
+    free: "once the award is earned, by written request"
+  }[ch.when || "windows"];
+  const realise = {
+    options: `You can exercise earned options ${timing}. Exercise and selling shares can happen at different times.`,
+    units: `Earned units are payable ${timing}, subject to the plan’s payment terms.`,
+    purchase: "You own the shares when you buy them. A sale follows the company’s transfer rules.",
+    restricted: "You can sell vested shares as the company’s transfer rules allow."
+  }[instrument];
+  const leaver = instrument === "purchase"
+    ? "Check the plan’s buy-back terms and the shareholders’ agreement for what happens to your shares."
+    : ch.keep === "buyback"
+      ? "If you leave for a reason other than Cause, the company buys back earned awards at fair value under the plan. Unearned awards lapse."
+      : "If you leave for a reason other than Cause, you keep what you earned. Unearned awards lapse.";
+  return [
+    ["What am I receiving?", award, "c-grant", "Awards and Grant Notices"],
+    ["When do I earn it?", vestPhrase(ch) + ".", "c-vest", "Vesting terms"],
+    ["When can I turn it into shares or cash?", realise, "c-pay", "Exercise or payment terms"],
+    ["What happens if I leave?", leaver, "c-leave", "Leaver terms"]
+  ];
+}
+function glossary(ch) {
+  const g = [];
+  const I = ch.instrument;
+  if (I === "options") g.push(["Option", "The right to buy one company share later at a fixed price (the exercise price)."]);
+  if (I === "units") g.push(["Unit", "A notional unit that tracks one company share. It can result in a cash payment calculated under the plan."]);
+  if (I === "purchase") g.push(["Subscription price", "The price you pay to buy a share, based on the share’s fair value on the subscription date."]);
+  if (I === "restricted") g.push(["Restricted share", "A share issued at no cost, subject to the plan’s vesting and forfeiture terms."]);
+  g.push(["Fair market value (FMV)", "The fair value of one share. The Board sets it in good faith on the advice of an independent valuer."]);
+  g.push(["Liquidity event", { sale_ipo: "A qualifying sale or merger, or an IPO or direct listing.", sale: "A qualifying sale or merger.", full: "A sale of all the shares to a single buyer." }[ch.exit || "sale_ipo"]]);
+  g.push(["Good leaver / bad leaver", "A good leaver is anyone who leaves for any reason except Cause. A bad leaver is someone whose employment ends for Cause."]);
+  g.push(["Cause", (ch.causedef || "list") === "list" ? "The plan lists reasons for dismissal, including fraud, theft and serious breach of confidentiality. Check the leaver clause and your country schedule for the full definition." : "Whatever the employment law of your country treats as grounds for dismissal without notice."]);
+  return g;
+}
+function faq(ch) {
+  const upfront = {
+    options: pricing(ch).zero ? "There is no exercise price. Tax may still be due."
+      : ch.paying === "cash" ? "You generally pay the exercise price when you exercise. Check the settlement clause for exceptions."
+      : "The plan covers the exercise price through settlement. Tax can still be due.",
+    units: "You do not pay an exercise price. Any strike value reduces the payout.",
+    purchase: "You pay the subscription price to buy the shares.",
+    restricted: "There is no purchase price. Tax may still arise on the shares."
+  }[ch.instrument];
+  const cause = ch.instrument === "purchase"
+    ? "For shares you bought, check the plan’s buy-back terms for the price and conditions."
+    : {
+      all: "Under the group terms, all awards lapse on dismissal for Cause.",
+      unearned: "Under the group terms, you keep earned awards and lose unearned awards.",
+      fraud: "Under the group terms, unearned awards lapse. Earned awards also lapse for fraud, theft or serious breach of confidentiality."
+    }[ch.cause || "all"];
+  return [
+    ["Will I need my own cash?", upfront],
+    ["What if I am dismissed for Cause?", cause + " Check the country schedule that applies to you."],
+    ["Who pays tax on my award?", ch.tax === "company"
+      ? "The group terms provide a tax gross-up. Check the tax clause and your country schedule for how it works."
+      : "Under the group terms you bear the tax. The company withholds where required. The timing depends on your award and circumstances."]
+  ];
+}
+
+
+function renderAwardGuide() {
+  const award = awardForMarket(CH, state.view);
+  const questions = award.needsUnitTerms
+    ? [["What am I receiving?", "The PRC employer would pay cash-settled units. The China schedule still needs vesting, payment, expiry and leaver terms.", "c-cn", "China schedule"]]
+    : employeeQuestions(award);
+  document.getElementById("award-guide").innerHTML = `
+    <div class="award-questions">
+      ${questions.map(([question, answer, go, label]) => `<section class="card">
+        <h2>${esc(question)}</h2><p>${esc(answer)}</p>
+        <a href="${linkWith("explainer.html", { go })}">${esc(label)}</a>
+      </section>`).join("")}
+    </div>
+    <p class="award-guide-source">Showing the draft for ${esc(JUR[state.view])}. Check your country schedule and Grant Notice.
+      ${GIVEN < TOTAL ? `The draft uses standard terms for ${TOTAL - GIVEN} unanswered choices.` : ""}
+      <a href="${pageHref("contract.html")}">Read the draft contract</a>.</p>
+    <p><a href="${linkWith("outcome.html", { go: "award-calculator" })}" id="example-jump">Try the award calculator</a></p>
+    <section class="faq" id="faq" aria-labelledby="award-faq-title">
+      <h2 id="award-faq-title">${award.needsUnitTerms ? "Award glossary" : "Cash, tax and dismissal"}</h2>
+      ${award.needsUnitTerms ? "" : faq(award).map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}
+      <details id="glossary"><summary>Glossary</summary><dl class="award-glossary">${glossary(award).map(([term, meaning]) => `<div><dt>${esc(term)}</dt><dd>${esc(meaning)}</dd></div>`).join("")}</dl></details>
+    </section>`;
+  document.getElementById("example-jump").onclick = event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const target = document.getElementById("award-calculator");
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "start" });
+  };
+}
+
+function vestingTable(o) {
+  if (o.sched.kind !== "schedule") return "";
+  const points = [0, 12, 18, 24, 30, 36, 48].filter(m => m <= o.sched.months);
+  return `<details id="example" class="award-vesting-table"><summary>Vesting timeline as a table</summary>
+    <p class="muted small">Scheduled vesting if you stay through each date, using the award size in this example.</p>
+    <table class="t"><thead><tr><th scope="col">Service</th><th scope="col">Vested</th><th scope="col">Awards vested</th></tr></thead>
+    <tbody>${points.map(m => {
+      const fraction = vestedFraction(o.sched, m);
+      return `<tr><th scope="row">${m === 0 ? "Start" : m + " months"}</th><td>${Math.round(fraction * 1000) / 10}%</td><td>${Math.round(o.units * fraction).toLocaleString("en-US")}</td></tr>`;
+    }).join("")}</tbody></table>
+  </details>`;
+}
+
 const num = (k, d) => { const v = parseFloat(getParam(k, "")); return isFinite(v) ? v : d; };
 function inputs() {
   const c = state.view, d = DEF[c];
@@ -139,6 +253,7 @@ function renderResults() {
   el.innerHTML = `
     <div class="card res-card"><span class="tag">Your award</span><h2>Where your ${o.units.toLocaleString("en-US")} units stand</h2>
       ${timelineSvg(o)}
+      ${vestingTable(o)}
       <div class="kpis">
         <div class="kpi"><b>Earned at ${o.leaves ? "leaving" : "the exit"}</b><span>${Math.round(earnedAtEnd * 1000) / 10}%</span><small>${Math.round(earnedAtEnd * o.units).toLocaleString("en-US")} units</small></div>
         <div class="kpi"><b>You keep</b><span>${Math.round((o.expired ? 0 : o.kept) * o.units).toLocaleString("en-US")}</span><small>units that pay out</small></div>
@@ -179,11 +294,19 @@ function renderCtrl() {
 function renderHead() {
   const sub = `<span class="lbl2">Country</span><div class="seg" role="group" aria-label="Country">${Object.keys(JUR).map(j => `<button type="button" data-j="${j}" aria-pressed="${j === state.view}">${JUR[j]}</button>`).join("")}</div>`;
   document.getElementById("head").innerHTML = siteHeader("outcome.html", sub);
+  renderAwardGuide();
   document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { state.view = b.dataset.j; for (const k of ["u", "gp", "xp", "sal"]) { const p = hashParams(); p.delete(k); history.replaceState(null, "", "#" + p.toString()); } setParam("v", state.view); renderHead(); renderCtrl(); renderResults(); });
 }
 function init() {
   const r = loadChoices(); CH = r.ch; GIVEN = r.given; TOTAL = r.total;
   document.getElementById("banner").innerHTML = sourceBanner(GIVEN, TOTAL);
   bindSourceBanner(); renderHead(); renderCtrl(); renderResults();
+  const go = getParam("go", "");
+  const target = ["faq", "glossary", "example", "award-calculator"].includes(go) &&
+    (document.getElementById(go) || document.getElementById("award-calculator"));
+  if (target) {
+    if (target.tagName === "DETAILS") target.open = true;
+    target.scrollIntoView({ block: "start" });
+  }
 }
 init();
