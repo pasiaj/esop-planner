@@ -1,0 +1,33 @@
+.terms-page,
+.terms-page .tbar,
+.terms-page .tc,
+.terms-page .tg {
+  background: var(--panel);
+}
+
+.terms-page .tg { color: var(--muted); }
+.terms-page .oc.on,
+.terms-page .oc.on:hover,
+.terms-page .pcard.on { background: var(--surface); }
+
+.terms-page .bg.std { background: var(--panel); color: var(--muted); }
+.terms-page .bg.rec { background: var(--panel); color: var(--accent); }
+
+.terms-page .bg.sel {
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.terms-presets h2 { margin: 0; font-size: 1.1rem; }
+.terms-presets p { margin: 2px 0 8px; }
+.terms-presets .pcard { padding: 8px 10px; gap: 2px; }
+
+@media (max-width: 760px) {
+  .tbar { position: static; }
+}
+
+@media (max-width: 600px) {
+  .terms-presets .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .terms-presets [data-preset="mine"] { grid-column: 1 / -1; }
+}

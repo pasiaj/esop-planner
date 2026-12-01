@@ -21,15 +21,30 @@ const semanticHex = new Map([
   [".tile.r", ["#d1303f", "#8a1626"]]
 ]);
 
-function assertPalette(css, allowlist = new Map()) {
-  for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const allowed = allowlist.get(selector.trim()) || [];
-    for (const [, value] of body.matchAll(/(?:^|;)\s*[\w-]+\s*:\s*([^;]+)/g)) {
-      const withoutFallbacks = value.replace(/var\(\s*--[\w-]+\s*,(?:[^()]|\([^()]*\))*\)/gi, "");
-      const colours = withoutFallbacks.match(/#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{4}|[\da-f]{3})(?![\w-])|\b(?:rgba?|hsla?)\s*\(/gi) || [];
-      for (const colour of colours) {
-        assert.ok(allowed.includes(colour.toLowerCase()), `${selector.trim()} uses ${colour} in ${value.trim()}`);
-      }
+function assertPalette(css, allowlist = new Map(), { allowFallbacks = true } = {}) {
+  const rules = [];
+  let chunk = "";
+  const checkDeclaration = () => {
+    const value = chunk.match(/^\s*[\w-]+\s*:\s*([\s\S]+)$/)?.[1];
+    if (!value || !rules.length) return;
+    const selector = rules.at(-1), allowed = allowlist.get(selector) || [];
+    const checked = allowFallbacks ? value.replace(/var\(\s*--[\w-]+\s*,(?:[^()]|\([^()]*\))*\)/gi, "") : value;
+    const colours = checked.match(/#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{4}|[\da-f]{3})(?![\w-])|\b(?:rgba?|hsla?)\s*\(/gi) || [];
+    for (const colour of colours) {
+      assert.ok(allowed.includes(colour.toLowerCase()), `${selector} uses ${colour} in ${value.trim()}`);
+    }
+  };
+  // Keep quoted strings together so a semicolon in generated content does not end a declaration.
+  for (const token of css.match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[{};]|[^{};"']+/g) || []) {
+    if (token === "{") {
+      rules.push(chunk.trim());
+      chunk = "";
+    } else if (token === "}" || token === ";") {
+      checkDeclaration();
+      chunk = "";
+      if (token === "}") rules.pop();
+    } else {
+      chunk += token;
     }
   }
 }
