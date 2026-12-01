@@ -77,3 +77,11 @@ test("the key terms box comes after the signature, and no acceptance wording ref
     assert.doesNotMatch(acceptance, /key terms/i, accept + ": the signature wording does not mention the key terms");
   }
 });
+
+test("a country schedule becomes one paragraph per rule, with lettered rules marked; other clauses stay one paragraph", () => {
+  const context = load();
+  const body = vm.runInContext('clauseBody("cn", "Intro text.<br>(a) First rule.<br>(b) Second rule.")', context);
+  assert.equal((body.match(/<p class="cs/g) || []).length, 3);
+  assert.equal((body.match(/class="cs item"/g) || []).length, 2);
+  assert.equal(vm.runInContext('clauseBody("vest", "One.<br>Two.")', context), "<p>One.<br>Two.</p>");
+});
