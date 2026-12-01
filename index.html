@@ -31,6 +31,8 @@
 
   .builder-heading { margin:0; font-size:clamp(1.6rem,3vw,2.1rem); line-height:1.15; letter-spacing:-.04em; }
   .builder-progress { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; margin:9px 0 0; font-size:13px; color:var(--muted); }
+  .builder-progress-actions { display:flex; align-items:center; gap:12px; }
+  .linkbtn { border:0; background:none; padding:0; font:inherit; color:var(--accent); text-decoration:underline; cursor:pointer; }
   .builder-progress strong { color:var(--accent); }
   .question-stage { margin:25px 0 6px; font-size:13px; color:var(--accent); font-weight:750; }
   .question-title { scroll-margin-top:110px; }
@@ -71,8 +73,10 @@
   .card .title { display:block; font-size:17px; font-weight:700; }
   .card.rec { box-shadow:inset 5px 0 0 #2e9e5b; }
   .recd { font-size:11px; font-weight:700; color:#fff; background:#2e9e5b; padding:1px 8px; border-radius:99px; margin-left:6px; vertical-align:2px; white-space:nowrap; }
-  details.names { margin:10px 0 4px; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:#fafbfe; }
-  details.names summary { cursor:pointer; font-weight:600; font-size:14px; }
+  details.names { margin:6px 0 2px; }
+  details.names summary { cursor:pointer; font-weight:500; font-size:13px; color:var(--muted); }
+  details.names[open] { padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+  details.names[open] summary { color:var(--ink); }
   .nmg { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-top:8px; }
   label.nm span { display:block; font-size:12px; font-weight:700; color:var(--muted); margin-bottom:2px; }
   label.nm input { width:100%; font:inherit; font-size:14px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; }
@@ -384,16 +388,6 @@ function scorecard(ch) {
 const decisionClauses = d => new Set([...d.by, ...(AFFECTS[d.id] || [])]);
 
 /* Move the contract pane to a section in the full preview. */
-function jumpTo(panel, el) {
-  if (!el) return;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const behavior = reduced ? "auto" : "smooth";
-  if (matchMedia("(min-width: 961px)").matches) {
-    panel.scrollTo({ top: panel.scrollTop + el.getBoundingClientRect().top - panel.getBoundingClientRect().top - 10, behavior });
-  } else {
-    el.scrollIntoView({ behavior, block: "start" });
-  }
-}
 function renderRight() {
   const ch = state.choice, draft = withDefaults(ch), t = compose(draft), panel = $("#right"), keep = panel.scrollTop;
   const risksOpen = $("#risk-preview")?.open;
@@ -412,8 +406,6 @@ function renderRight() {
     <a class="linkbtn" href="${pageHref("contract.html")}">Open Contract text →</a>
     <details class="preview-disclosure" id="risk-preview" ${risksOpen ? "open" : ""}><summary>Compatibility by market</summary>${scorecard(ch)}</details>
     <details class="preview-disclosure" id="full-preview" ${fullOpen ? "open" : ""}><summary>Full plan and Grant Notice</summary>
-      <div class="toolbar"><button class="btn" id="copy">Copy plan and notice</button><button class="btn" id="dlplan">Download plan .md</button><button class="btn" id="dlnotice">Download notice .md</button><button class="btn" id="dlall">Download both</button></div>
-      <div class="small muted">Jump to: <button class="linkbtn" type="button" data-jump="plan-doc">The Plan</button> · <button class="linkbtn" type="button" data-jump="grant-doc">The Grant Notice</button></div>
       <h2 id="plan-doc">Part 1: The Plan</h2>
       <p class="small muted">${unresolved.length ? `${unresolved.length} applicable decisions still use defaults.` : "All applicable decisions have answers."}</p>
       ${rows.map(clause).join("")}
@@ -422,7 +414,6 @@ function renderRight() {
       <p class="small muted">Yellow text <span class="ph">[like this]</span> is a blank to fill in.</p>
     </details>`;
   panel.scrollTop = keep;
-  document.querySelectorAll("#right [data-jump]").forEach(b => b.onclick = () => jumpTo(panel, document.getElementById(b.dataset.jump)));
   document.querySelectorAll("#right .declink").forEach(b => b.onclick = () => showDecision(b.dataset.q));
   const order = Object.keys(JUR);
   const pick = (j, focus) => { state.view = j; writeHash(); syncBuilderLinks(); const k = panel.scrollTop; renderRight(); panel.scrollTop = k; if (focus) { const t = document.getElementById("tab-" + j); if (t) t.focus(); } };
@@ -434,19 +425,8 @@ function renderRight() {
       if (e.key === "ArrowLeft") { e.preventDefault(); pick(order[(i + order.length - 1) % order.length], true); }
     };
   });
-  const save = (name, text) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown" })); a.download = name; a.click(); URL.revokeObjectURL(a.href); };
-  $("#copy").onclick = () => navigator.clipboard && navigator.clipboard.writeText(toText(rows) + "\n\n---\n\n" + grantNoticeText(draft)).then(() => { const b = $("#copy"), old = b.textContent; b.textContent = "Copied"; setTimeout(() => b.textContent = old, 1200); });
-  $("#dlplan").onclick = () => save("esop-plan.md", toText(rows));
-  $("#dlnotice").onclick = () => save("esop-grant-notice.md", grantNoticeText(draft));
-  $("#dlall").onclick = () => { save("esop-plan.md", toText(rows)); setTimeout(() => save("esop-grant-notice.md", grantNoticeText(draft)), 300); };
 }
 function strip(h) { const d = document.createElement("div"); d.innerHTML = h.replace(/<br>/g, "\n"); return d.textContent; }
-function toText(rows) {
-  const ch = state.choice;
-  const picks = DECISIONS.filter(d => ch[d.id] !== undefined).map(d => `- ${val(d.title, ch)} ${d.opts[ch[d.id]].label}`);
-  return `# Equity plan rules (generated by the ESOP builder)\n\nDRAFT: not legal advice. These rules are written once and reused; each employee receives a separate short Grant Notice.\n\nChoices:\n${picks.join("\n") || "- none yet"}\n\n` + rows.map(c => `## ${c.title}\n\n${strip(c.html.replace(/<b>/g, "**").replace(/<\/b>/g, "**"))}\n`).join("\n");
-}
-
 function syncBuilderLinks() {
   document.querySelectorAll("a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
 }
