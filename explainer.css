@@ -16,3 +16,11 @@
 @media (max-width: 640px) {
   .explainer-questions { grid-template-columns: 1fr; }
 }
+
+.explainer-def-why { max-width: 70ch; margin: 4px 0 8px; }
+.explainer-defs-box { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.explainer-defs-box summary { padding: 9px 12px; cursor: pointer; font-weight: 650; }
+.explainer-defs { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 0 28px; margin: 0; padding: 0 14px 10px; }
+.explainer-defs > div { padding: 7px 0; border-top: 1px solid var(--line); }
+.explainer-defs dt { font-weight: 650; font-size: .92rem; }
+.explainer-defs dd { margin: 1px 0 0; color: var(--muted); font-size: .88rem; line-height: 1.45; }
