@@ -8,6 +8,8 @@
 <style>
 .contract-note { max-width:860px; margin:0 auto 12px; }
 .contract [id] { scroll-margin-top:70px; }
+.ct-divider { border:0; border-top:4px solid #cfd5e1; margin:44px -34px 28px; }   /* screen only: where the plan ends and the notices begin */
+.ct-divider.minor { border-top-width:1px; margin-top:32px; }
 .contract .gn-t { display:none; }   /* the section heading already names the notice */
 .ctc { border-right:5px solid transparent; padding-right:14px; margin-right:-19px; }
 .ctc.standard { border-right-color:#d5dae4; }
@@ -20,7 +22,7 @@
 @media print {
   #plan-rules { page:auto; }
   [id^="grant-notice"] { page:notice; }
-  header.site, .contract-note { display:none !important; }
+  header.site, .contract-note, .ct-divider { display:none !important; }
   body { background:#fff; }
   .wrap { padding:0; max-width:none; }
   .contract { border:0; padding:0; max-width:none; margin:0; }
