@@ -12,9 +12,15 @@ function inputs() {
 }
 
 /* ---------- the calculation ---------- */
-function compute(ch, c, inp) {
+function compute(plan, c, inp) {
+  const ch = awardForMarket(plan, c);
   const I = ch.instrument, sched = vestSchedule(ch), T = TAXC[c], notes = [];
-  const out = { units: inp.units, sched, notes, expired: false, unmodelled: false };
+  const out = { instrument: I, units: inp.units, sched, notes, expired: false, unmodelled: false };
+  if (ch.needsUnitTerms) {
+    out.unmodelled = true;
+    notes.push("The China schedule must specify vesting, payment timing, expiry and leaver terms for these cash units.");
+    return out;
+  }
   const X = inp.xm, leaves = inp.job !== "stay" && inp.lm < X, Lm = leaves ? inp.lm : null;
   const expiry = { y10: 120, y5: 60, exit: Infinity }[ch.expiry || "y10"];
   const cashAward = I === "options" || I === "units";
@@ -22,7 +28,11 @@ function compute(ch, c, inp) {
   const path = t => inp.gp + (inp.xp - inp.gp) * Math.min(1, Math.max(0, t / X));   // straight-line value, for buy-backs before the exit
   out.strike = strike; out.leaves = leaves; out.Lm = Lm; out.X = X; out.expiry = expiry;
   if (sched.kind === "milestones") { out.unmodelled = true; notes.push("Vesting follows milestones, so the timeline and payout cannot be modelled here."); return out; }
-  if (cashAward && X > expiry) { out.expired = true; notes.push(`The award lapses after ${expiry / 12} years and the exit comes later, so it pays nothing.`); }
+  if (leaves && c === "cn" && ch.gateCN === "yes" && ch.cnCause === "yes" && ["cause", "fraud"].includes(inp.job)) {
+    out.unmodelled = true;
+    notes.push("Under the China schedule, loss of vested awards depends on the grounds and whether the dismissal was lawful.");
+    return out;
+  }
 
   let vf, kept = 0, continuing = 0, lostVested = 0, lostUnvested = 0, paidAtLeave = false, payMonth = X;
   if (!leaves) {
@@ -42,7 +52,14 @@ function compute(ch, c, inp) {
       const rule = ch.death || "estate";
       if (rule === "lapse") { lostVested = vf; kept = 0; notes.push("On death the awards lapse."); } else { kept = vf; notes.push(rule === "board" ? "On death the Board decides; shown as passing to the estate." : "The earned part passes to the estate."); }
     }
-    if (kept > 0 && buyback && inp.job !== "death") { paidAtLeave = true; payMonth = Lm; notes.push("The company buys back what you earned shortly after you leave, at the fair value of that day."); }
+    if (kept > 0 && buyback && ["resign", "redundant"].includes(inp.job)) {
+      paidAtLeave = true; payMonth = Lm;
+      if (!cashAward || payMonth <= expiry) notes.push("The company buys back what you earned shortly after you leave, at the fair value of that day.");
+    }
+  }
+  if (cashAward && payMonth > expiry) {
+    out.expired = true;
+    notes.push(`The award lapses after ${expiry / 12} years, before the payment date in this example.`);
   }
   out.vf = vf; out.kept = kept; out.continuing = continuing; out.lostVested = lostVested; out.lostUnvested = lostUnvested; out.paidAtLeave = paidAtLeave; out.payMonth = payMonth;
 
@@ -104,7 +121,11 @@ function hbar(label, v, max, color, text) { return `<div class="hbar"><span>${es
 function paymentNote(c, ch, o) {
   const terms = { fi: ch.gateFI === "yes", cn: ch.gateCN === "yes" };
   if (c === "fi") return terms.fi && ch.fiPayroll === "yes" ? "Paid through Finnish payroll in euros with tax withheld at source; the parent funds the tax." : "Without the Finland payroll term, tax on an option gain can fall due even when no cash has arrived. Apply the term in the builder.";
-  if (c === "cn") return terms.cn && ch.cnUnits === "yes" || ch.instrument === "units" ? "Paid in RMB through the PRC employer's payroll, with individual income tax withheld." : "Shares cannot be delivered; apply the China units term so the award is paid in cash through payroll.";
+  if (c === "cn") {
+    if (terms.cn && ch.cnUnits === "yes") return "Paid in RMB through the PRC employer's payroll, with individual income tax withheld.";
+    if (ch.instrument === "units") return "Cash units apply. The plan needs the China payment term to specify RMB payroll and funding.";
+    return "Confirm a route for taking delivery of shares or apply the China cash-units term.";
+  }
   return "Paid by the Company. Hong Kong has no payroll withholding on this: you report it and pay the tax on your assessment, and the Company reports the gain on form IR56B.";
 }
 function renderResults() {

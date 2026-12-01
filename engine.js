@@ -7,6 +7,20 @@ const O = (label, gist, emp, co, best, ref) => ({ label, gist, emp, co, best, re
 
 const NOUN = { options: "Option", units: "Unit", purchase: "Share", restricted: "Restricted Share" };
 const isShares = ch => ch.instrument === "purchase" || ch.instrument === "restricted";
+
+// Resolve a participant's award without changing the group plan or its scores.
+function awardForMarket(ch, market) {
+  const instrument = ch.instrument || "options";
+  const chinaPayroll = market === "cn" && ch.gateCN === "yes" && ch.cnUnits === "yes";
+  if (!chinaPayroll || instrument === "units") return { ...ch, instrument, chinaPayroll };
+  return {
+    ...ch,
+    instrument: "units",
+    price: instrument === "restricted" || ch.price === "zero" ? "zero" : "fmv",
+    chinaPayroll,
+    needsUnitTerms: isShares(ch)
+  };
+}
 const hasExercise = ch => ch.instrument === "options" || ch.instrument === "units";
 const NO_VEST = "Bought shares are owned from the start; the buy-back right replaces vesting.";
 const SHARE_SALE = "Shares are sold only as the articles and any shareholders' agreement allow.";
@@ -626,9 +640,16 @@ const TERMS = [
     cost: "The parent funds the PRC subsidiary under a recharge agreement; VAT, withholding and deductibility on that recharge are open points.",
     best: "Any plan with China staff.",
     noEmp: ch => ch.instrument === "units" ? "Payment arrangements are not set out for China." : "The award cannot lawfully be delivered or sold in China.",
-    clause: ch => ch.instrument === "units"
-      ? "Payment in RMB. Units are paid in RMB by the PRC Employer through payroll after withholding individual income tax, at the People's Bank of China central parity rate on the payment date. The Company funds the PRC Employer under a written recharge agreement and is liable to the Participant if payment is not made on time."
-      : "Cash-settled units. For Participants in mainland China the award is a cash-settled Unit instead of any option or share award. Each vested Unit gives a right to a payment in RMB equal to the value of one Share at the payment date minus the grant-date FMV (or the full value where no price applies); no Shares are delivered. The PRC Employer pays through payroll after withholding individual income tax, at the People's Bank of China central parity rate on the payment date. The Company funds the PRC Employer under a written recharge agreement and is liable to the Participant if payment is not made on time.",
+    clause: ch => {
+      const award = awardForMarket(ch, "cn");
+      const payroll = "Units are paid in RMB by the PRC Employer through payroll after withholding individual income tax, at the People's Bank of China central parity rate on the payment date. The Company funds the PRC Employer under a written recharge agreement and is liable to the Participant if payment is not made on time.";
+      if (ch.instrument === "units") return "Payment in RMB. " + payroll;
+      const value = award.price === "zero" ? "the value of one Share at the payment date" : "the positive difference between the value of one Share at the payment date and its grant-date FMV (the Strike Value)";
+      const rules = award.needsUnitTerms
+        ? PH("Specify vesting, payment timing, expiry and leaver terms for the China Units before grant")
+        : payText(award) + " For these Units, references to Options in the vesting, leaver and exit clauses mean Units. References to exercise in those clauses mean payment. Provisions requiring the delivery or purchase of Shares do not apply.";
+      return `Cash-settled units. The PRC Employer's Participants receive Units instead of any option or share award. Each vested Unit gives a right to a cash payment equal to ${value}; no Shares are delivered. ${rules} ${payroll}`;
+    },
     mitigates: [{ d: "instrument", opt: "options", to: "medium" }, { d: "instrument", opt: "restricted", to: "medium" }, { d: "instrument", opt: "purchase", to: "medium" }, { d: "instrument", opt: "units", to: "low" }],
     covers: ["cn-recharge"],
     ref: "Research notes" },
@@ -751,7 +772,7 @@ function valueLine(t, ch) {
 /* The general clauses each term overrides for that country's staff; the contract points to the schedule paragraph from there. */
 const AFFECTS = {
   fiPayroll: ["settle"], fiWindow: ["pay"], fiCause: ["leave"], fiForum: ["law"], fiTax: ["tax"], fiDocs: [], fiBuy: ["grant"],
-  cnUnits: ["grant", "settle"], cnStaged: ["settle"], cnLeaver: ["leave"], cnCause: ["leave"], cnForum: ["law"], cnDocs: ["wages"], cnTax: ["tax"], cnIpo: ["pay"]
+  cnUnits: ["grant", "pay", "settle"], cnStaged: ["settle"], cnLeaver: ["leave"], cnCause: ["leave"], cnForum: ["law"], cnDocs: ["wages"], cnTax: ["tax"], cnIpo: ["pay"]
 };
 /* The clause number of each country schedule, looked up from the clause order so it stays right when clauses are added. */
 const SCHEDULE_NO = { get fi() { return CLAUSES.findIndex(c => c[0] === "fi") + 1; }, get cn() { return CLAUSES.findIndex(c => c[0] === "cn") + 1; } };
