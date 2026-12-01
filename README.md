@@ -15,7 +15,7 @@ For the Builder itself, open `index.html`. Existing links with a saved plan stil
 | `start.html` | Introduction, worked employee example, and links organised by what you want to do |
 | `index.html` | Builder: answer the questions, see the Plan rules and a per-person Grant Notice, with compatibility scores for HK, FI and CN |
 | `explainer.html` | The plan explained in plain language |
-| `outcome.html` | How the plan applies to one employee |
+| `outcome.html` | **How it applies to me**: Understand your award and try an example with your own numbers |
 | `scenarios.html` | Scenarios from the employee's or the employer's side |
 | `operations.html` | Duties and deadlines of running the plan, by trigger |
 | `terms.html` | Compact terms table with presets |
