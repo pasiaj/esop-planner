@@ -32,33 +32,28 @@ function page(hash = "", store = new Map()) {
   return { run, value, location, store, writes };
 }
 
-test("a new plan starts at instrument and can continue without recording the default", () => {
+test("a new plan lists every applicable question on one page, grouped by step, with no recorded answers", () => {
   const { run, value, store, writes } = page();
-  run("const first = builderFlow(state.choice)");
-  assert.equal(run("first.current.id"), "instrument");
-  assert.equal(run("first.previous"), undefined);
-  assert.equal(run("first.continueLabel"), "Use the default and continue");
+  run("const view = builderSections(state.choice)");
+  assert.equal(run("view.questions.length"), 34);
+  assert.deepEqual(value("view.answered"), []);
+  assert.equal(run("view.sections[0].title"), "What employees get");
+  assert.equal(run("view.sections[0].decisions[0].id"), "instrument");
   assert.equal(run("withDefaults(state.choice).instrument"), "options");
-  assert.equal(run("first.next.id"), "price");
-
-  run("const second = builderFlow(state.choice, first.next.id)");
-  assert.equal(run("second.current.id"), "price");
-  assert.equal(run("second.previous.id"), "instrument");
-  assert.equal(run("second.continueLabel"), "Use the default and continue");
-  assert.deepEqual(value("second.answered.map(d => d.id)"), []);
+  // the sections cover every question once, in order, and each section holds one step
+  assert.equal(run("view.sections.flatMap(s => s.decisions).every((d, i) => d === view.questions[i])"), true);
+  assert.equal(run("view.sections.flatMap(s => s.decisions).length"), 34);
+  assert.equal(run("view.sections.every(s => s.decisions.every(d => d.step === s.step))"), true);
+  assert.equal(run("new Set(view.sections.map(s => s.step)).size === view.sections.length"), true);
   assert.deepEqual(value("state.choice"), {});
   assert.equal(store.has(KEY), false);
   assert.deepEqual(writes, []);
 });
 
-test("choosing an option enables Next and only real choices enter answer history or storage", () => {
+test("choosing an option records only that answer, in the address and in storage", () => {
   const { run, value, store } = page();
   run('state.choice = applyBuilderChoice(state.choice, "instrument", "units"); writeHash()');
-  run('const first = builderFlow(state.choice, "instrument"); const second = builderFlow(state.choice, first.next.id)');
-  assert.equal(run("first.continueLabel"), "Next decision");
-  assert.equal(run("second.current.id"), "price");
-  assert.equal(run("second.continueLabel"), "Use the default and continue");
-  assert.deepEqual(value("second.answered.map(d => d.id)"), ["instrument"]);
+  assert.deepEqual(value("builderSections(state.choice).answered.map(d => d.id)"), ["instrument"]);
   assert.deepEqual(value("state.choice"), { instrument: "units" });
   assert.equal(store.get(KEY), "instrument=units&v=hk");
 });
@@ -94,26 +89,21 @@ test("the progress count includes only applicable decisions", () => {
 });
 
 for (const [fill, expectedCount] of [["fillStandard", 34], ["fillRecommended", 45]]) {
-  test(`${fill} answers every applicable decision and opens the review`, () => {
+  test(`${fill} answers every applicable decision`, () => {
     const { run } = page();
-    run(`${fill}(); const flow = builderFlow(state.choice)`);
-    assert.equal(run("currentDecision(state.choice)"), undefined);
-    assert.equal(run("flow.current"), undefined);
-    assert.equal(run("flow.questions.length"), expectedCount);
-    assert.equal(run("flow.answered.length"), expectedCount);
-    assert.equal(run("flow.answered.every((answer, i) => answer === flow.questions[i])"), true);
-    assert.equal(run("flow.previous.id"), run("flow.questions.at(-1).id"));
+    run(`${fill}(); const view = builderSections(state.choice)`);
+    assert.equal(run("view.questions.length"), expectedCount);
+    assert.equal(run("view.answered.length"), expectedCount);
+    assert.equal(run("view.answered.every((answer, i) => answer === view.questions[i])"), true);
+    assert.equal(run("view.sections.flatMap(s => s.decisions).length"), expectedCount);
   });
 }
 
-test("continuing from the last question lets you review with unanswered decisions", () => {
+test("opening a country adds its questions to the same page, and closing it removes them", () => {
   const { run } = page();
-  run("const last = builderDecisions(state.choice).at(-1).id; const final = builderFlow(state.choice, last)");
-  assert.equal(run("final.next"), undefined);
-  assert.equal(run("final.continueLabel"), "Use the default and continue");
-  assert.equal(run("builderFlow(state.choice, undefined, true).current"), undefined);
-  assert.equal(run("builderFlow(state.choice, undefined, true).previous.id"), run("last"));
-  assert.equal(run("builderFlow(state.choice, undefined, true).answered.length"), 0);
+  assert.equal(run('builderSections({ instrument: "options", gateFI: "yes" }).questions.length > builderSections({ instrument: "options" }).questions.length'), true);
+  assert.equal(run('builderSections({ instrument: "options", gateFI: "no" }).questions.length'), 34);
+  assert.equal(run('builderSections({ instrument: "options", gateFI: "yes" }).sections.flatMap(s => s.decisions).length'), run('builderSections({ instrument: "options", gateFI: "yes" }).questions.length'));
 });
 
 test("choices save through the shared history hook, restore on a bare page and yield to explicit links", () => {
@@ -132,7 +122,7 @@ test("Start over clears saved answers and returns to a new plan", () => {
   first.run("resetBuilderPlan(); writeHash()");
   assert.deepEqual(first.value("state.choice"), {});
   assert.equal(first.run("state.view"), "hk");
-  assert.equal(first.run("currentDecision(state.choice).id"), "instrument");
+  assert.equal(first.run("builderSections(state.choice).answered.length"), 0);
   assert.equal(first.location.hash, "#v=hk");
   assert.equal(store.has(KEY), false);
   assert.deepEqual(page("", store).value("state.choice"), {});

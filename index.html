@@ -40,6 +40,18 @@
   @media (max-width:960px) {
     .builder-mobile-jump { display:inline-block; margin:9px 0; font-size:14px; }
   }
+  .phase-h { margin:30px 0 2px; padding-top:14px; border-top:1px solid var(--line); font-size:13px; font-weight:750; letter-spacing:.05em; text-transform:uppercase; color:var(--accent); }
+  .builder-progress + .builder-mobile-jump + details.names + .phase-h, .builder-progress + details.names + .phase-h { border-top:0; margin-top:18px; }
+  .group-h { margin:22px 0 0; font-size:15px; font-weight:750; }
+  .builder-q { margin-top:16px; scroll-margin-top:110px; }
+  .builder-q h2 { margin:0 0 2px; font-size:19px; scroll-margin-top:110px; }
+  .using-default { margin:0 0 2px; font-size:13px; color:var(--muted); }
+  .score-strip { background:var(--panel); border-bottom:1px solid var(--line); padding:8px 24px 10px; z-index:12; }
+  .score-strip-in { max-width:1400px; margin:0 auto; display:flex; align-items:center; gap:6px 18px; flex-wrap:wrap; }
+  .score-strip .stitle { margin:0; }
+  .score-strip .tiles { flex:1 1 360px; max-width:600px; }
+  @media (min-width:961px) { .score-strip { position:sticky; top:55px; } html { scroll-padding-top:150px; } }
+  @media (max-width:640px) { .score-strip { padding-inline:12px; } }
   .quick-fill { margin-top:18px; padding-top:12px; border-top:1px solid var(--line); }
   .quick-fill summary { cursor:pointer; color:var(--muted); font-weight:650; font-size:14px; }
   .quick-fill .btn { padding:6px 12px; }
@@ -213,6 +225,8 @@
     </nav>
     <span class="draft">DRAFT: not legal advice</span></div></header>
 
+<section class="score-strip" id="scorestrip" aria-label="Compatibility by market"></section>
+
 <main>
   <section class="panel" id="left"></section>
   <section class="panel builder-preview" id="right" aria-label="Contract preview"></section>
@@ -266,7 +280,7 @@ function namesPanel(open) {
     <p class="small muted" style="margin:6px 0 0">Name the entities you intend to cover. These names fill in the draft and travel in the plan link. Choose whether to add Finland and China schedules in the country terms step.</p></details>`;
 }
 
-let activeDecisionId = null, reviewing = false, applicableCount, showProgressNote = false;
+let activeDecisionId = null;
 
 function focusBuilderHeading(id) {
   const heading = document.getElementById(id);
@@ -284,63 +298,59 @@ function bindBuilderScroll(panel) {
     focusBuilderHeading(link.dataset.builderScroll);
   });
 }
+/* Go to a question on the page and make it the one the draft preview follows. */
 function showDecision(id) {
-  if (id && !builderDecisions(state.choice).some(d => d.id === id)) return;
+  if (!builderDecisions(state.choice).some(d => d.id === id)) return;
   activeDecisionId = id;
-  reviewing = !id;
-  renderLeft(); renderRight();
-  focusBuilderHeading("question-title");
+  renderRight();
+  focusBuilderHeading("title-" + id);
 }
+
+function questionBlock(d, ch, draft) {
+  const title = val(d.title, draft), main = val(d.main, draft), other = val(d.other, draft);
+  const selected = ch[d.id], n = DECISIONS.indexOf(d) + 1;
+  const options = ids => ids.map(id => card(d, id, draft, true)).join("");
+  return `<div class="q builder-q" id="q-${d.id}" data-q="${d.id}">
+    <h2 id="title-${d.id}" tabindex="-1">${n}. ${esc(title)}</h2>
+    ${selected === undefined ? '<p class="using-default">Using the default. Choose an option to confirm it.</p>' : ""}
+    <div class="cards option-grid" role="radiogroup" aria-labelledby="title-${d.id}">${options(main)}</div>
+    ${other.length ? `<details class="others" ${other.includes(selected) ? "open" : ""}><summary>${esc(d.otherLabel)}</summary><div class="cards">${options(other)}</div></details>` : ""}
+  </div>`;
+}
+
 function renderLeft() {
-  const ch = state.choice;
-  const { questions, current: cur, previous, next, answered, continueLabel } = builderFlow(ch, activeDecisionId, reviewing);
-  if (applicableCount !== undefined && applicableCount !== questions.length) showProgressNote = true;
-  applicableCount = questions.length;
-  const namesOpen = $("#left .names")?.open ?? false;   // closed until asked for: the first question comes first
-  const historyOpen = $("#left .answer-history")?.open ?? false;
+  const ch = state.choice, { questions, answered, sections } = builderSections(ch);
+  const namesOpen = $("#left .names")?.open ?? false;   // closed until asked for: the questions come first
   const quickOpen = $("#left .quick-fill")?.open ?? false;
   const draft = withDefaults(ch);
-  const question = cur ? (() => {
-    const title = val(cur.title, draft), main = val(cur.main, draft), other = val(cur.other, draft);
-    const selected = ch[cur.id], stage = [FLOW[cur.step], cur.group].filter(Boolean).join(" · ");
-    const options = ids => ids.map(id => card(cur, id, draft, true)).join("");
-    return `<div class="question-stage">${esc(stage)}</div>
-      <div class="q" id="q-${cur.id}">
-        <h2 class="question-title" id="question-title" tabindex="-1">${esc(title)}</h2>
-        <p class="small muted">${selected === undefined ? "Choose an option or continue with the default shown in the draft." : "Your choice is included in this link."}</p>
-        <div class="cards option-grid" role="radiogroup" aria-labelledby="question-title">${options(main)}</div>
-        ${other.length ? `<details class="others" ${other.includes(selected) ? "open" : ""}><summary>${esc(cur.otherLabel)}</summary><div class="cards">${options(other)}</div></details>` : ""}
-        <div class="question-actions">${previous ? `<button class="btn" type="button" data-edit="${previous.id}">Previous</button>` : "<span></span>"}
-          <button class="btn primary" type="button" id="continue-decision">${continueLabel}</button></div>
-        ${localBuilderLink("preview-title", "See the draft")}
-      </div>`;
-  })() : `<h2 class="question-title" id="question-title" tabindex="-1">Review your draft</h2>
-    <p class="done-note">${answered.length === questions.length ? "All applicable decisions have answers." : `${questions.length - answered.length} applicable decisions still use defaults.`} Review the draft and its highlighted blanks.</p>
-    <div class="question-actions">${previous ? `<button class="btn" type="button" data-edit="${previous.id}">Previous</button>` : ""}<a href="contract.html" data-page>Review the full draft →</a></div>
-    ${localBuilderLink("preview-title", "See the draft")}`;
+  const list = sections.map(section => {
+    let lastGroup = "";
+    return `<div class="phase-h" id="step-${section.step}">Step ${section.step + 1}: ${esc(section.title)}</div>` + section.decisions.map(d => {
+      const groupHead = d.group && d.group !== lastGroup ? `<div class="group-h">${esc(d.group)}</div>` : "";
+      if (d.group) lastGroup = d.group;
+      return groupHead + questionBlock(d, ch, draft);
+    }).join("");
+  }).join("");
   $("#left").innerHTML = `
-    <h1 class="builder-heading" tabindex="-1">Builder</h1>
+    <h1 class="builder-heading" id="builder-heading" tabindex="-1">Builder</h1>
     <div class="builder-progress"><strong>${answered.length} answered of ${questions.length} applicable</strong><div class="builder-progress-actions"><a href="terms.html" data-page>See all terms</a>${answered.length ? `<button class="linkbtn" id="startover" type="button">Start over</button>` : ""}</div></div>
-    ${showProgressNote ? '<p class="builder-progress-note">The award type and country terms can change which questions apply.</p>' : ""}
+    ${localBuilderLink("preview-title", "See the draft")}
     ${namesPanel(namesOpen)}
-    ${question}
-    ${answered.length ? `<details class="answer-history" ${historyOpen ? "open" : ""}><summary>Review your answers (${answered.length})</summary><ul>${answered.map(d => `<li><button type="button" class="answer-edit" data-edit="${d.id}">${esc(val(d.title, draft))}<strong>${esc(d.opts[ch[d.id]].label)}</strong></button></li>`).join("")}</ul></details>` : ""}
+    ${list}
+    <div class="question-actions"><a href="contract.html" data-page>Review the full draft →</a></div>
     ${answered.length < questions.length ? `<details class="quick-fill" ${quickOpen ? "open" : ""}><summary>Fill remaining decisions</summary><p class="small muted">The standard choices follow the term sheet. Recommended choices reflect the tool's desk research.</p>
       <button class="btn" type="button" id="std">Use standard choices</button> <button class="btn" type="button" id="rec">Use recommended choices</button></details>` : ""}`;
-  document.querySelectorAll("#left [data-edit]").forEach(b => b.onclick = () => showDecision(b.dataset.edit));
-  const continueButton = $("#continue-decision");
-  if (continueButton) continueButton.onclick = () => showDecision(next?.id);
   bindBuilderScroll("#left");
   document.querySelectorAll("#left input[type=radio]").forEach(r => r.onchange = () => {
     activeDecisionId = r.name;
     state.choice = applyBuilderChoice(state.choice, r.name, r.value);
     update();
-    $("#left input[type=radio]:checked")?.focus({ preventScroll: true });
+    document.querySelector(`#left input[name="${r.name}"]:checked`)?.focus({ preventScroll: true });
   });
   document.querySelectorAll("#left input[data-slider]").forEach(sl => {
     sl.oninput = () => {
       const p = new URLSearchParams(location.hash.slice(1)); p.set(sl.dataset.slider, sl.value); history.replaceState(null, "", "#" + p.toString());
-      sl.nextElementSibling.textContent = sl.value + sl.dataset.unit; renderRight(); syncBuilderLinks();
+      sl.nextElementSibling.textContent = sl.value + sl.dataset.unit; renderRight(); renderScores(); syncBuilderLinks();
     };
     sl.onchange = () => {
       activeDecisionId = sl.dataset.dec;
@@ -353,27 +363,29 @@ function renderLeft() {
     const p = new URLSearchParams(location.hash.slice(1)); inp.value.trim() ? p.set(inp.dataset.name, inp.value) : p.delete(inp.dataset.name);
     history.replaceState(null, "", "#" + p.toString()); renderRight(); syncBuilderLinks();
   });
+  // the draft preview follows the question you are working on
+  document.querySelectorAll("#left .builder-q").forEach(q => q.addEventListener("focusin", () => {
+    if (activeDecisionId !== q.dataset.q) { activeDecisionId = q.dataset.q; renderRight(); }
+  }));
   const startOver = $("#startover");
   if (startOver) startOver.onclick = () => {
     if (!confirm("Clear the saved plan in this browser and start a new one?")) return;
     resetBuilderPlan();
     activeDecisionId = null;
-    reviewing = false;
-    applicableCount = undefined;
-    showProgressNote = false;
     update();
-    focusBuilderHeading("question-title");
+    focusBuilderHeading("builder-heading");
   };
-  const fill = action => {
-    action();
-    activeDecisionId = null;
-    reviewing = false;
-    update();
-    focusBuilderHeading("question-title");
-  };
+  const fill = action => { action(); activeDecisionId = null; update(); focusBuilderHeading("builder-heading"); };
   const sb = $("#std"); if (sb) sb.onclick = () => fill(fillStandard);
   const rb = $("#rec"); if (rb) rb.onclick = () => fill(fillRecommended);
   document.querySelectorAll("#left a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
+}
+
+/* The three market scores, always in view above the questions. */
+function renderScores() {
+  const res = Object.fromEntries(Object.keys(JUR).map(j => [j, assess(state.choice, j)]));
+  $("#scorestrip").innerHTML = `<div class="score-strip-in"><div class="stitle">Compatibility by market</div>
+    <div class="tiles">${Object.keys(JUR).map(j => `<div class="tile ${res[j].color}"><span class="jn">${JUR[j]}</span><span class="num">${res[j].score === null ? "–" : res[j].score}</span><span class="lab">${res[j].label}</span></div>`).join("")}</div></div>`;
 }
 
 /* Compatibility scorecard: one tile per market, details for the selected market. */
@@ -391,10 +403,7 @@ function scorecard(ch) {
   const counts = j => { const it = res[j].items; const c = r => it.filter(x => x.r === r).length; const parts = [["high", "high"], ["medium", "medium"], ["low", "low"]].filter(([r]) => c(r)).map(([r, w]) => `${c(r)} ${w}`); return res[j].score === null ? "no answers yet" : parts.length ? parts.join(" · ") : "no problems found"; };
   const section = (r) => group(r).length ? `<h4>${RISK_LABEL[r]} (${group(r).length})</h4><ul>${list(r)}</ul>` : "";
   const none = group("none");
-  return `<div class="sticky-scores" role="region" aria-label="Compatibility scores"><div class="stitle">Compatibility by market</div>
-    <div class="tiles">${Object.keys(JUR).map(j => `<div class="tile ${res[j].color}">
-      <span class="jn">${JUR[j]}</span><span class="num">${res[j].score === null ? "–" : res[j].score}</span><span class="lab">${res[j].label}</span></div>`).join("")}</div></div>
-    <div class="score">
+  return `<div class="score">
     <div class="tabhint">Risks by market. Select a tab to list the risks for that market:</div>
     <div class="tabbar" role="tablist" aria-label="Show risks for">${Object.keys(JUR).map(j => `<button type="button" role="tab" class="tab ${res[j].color}" id="tab-${j}" data-j="${j}" aria-selected="${j === v}" aria-controls="risk-panel" tabindex="${j === v ? 0 : -1}">
       <span class="tn"><i class="dot"></i>${JUR[j]}</span><span class="tab-count">${counts(j)}</span></button>`).join("")}</div>
@@ -420,15 +429,15 @@ function renderRight() {
     id, title, html: t[id], pending: unresolved.some(d => decisionClauses(d).has(id))
   }));
   const clause = c => `<div class="clause ${c.pending ? "default" : "set"}"><h4>${esc(c.title)}${c.pending ? '<span class="tag">Uses defaults</span>' : ""}</h4><p>${c.html}</p></div>`;
-  const current = reviewing ? undefined : currentDecision(ch, activeDecisionId);
+  const current = activeDecisionId ? builderDecisions(ch).find(d => d.id === activeDecisionId) : undefined;
   const affected = current ? rows.filter(c => decisionClauses(current).has(c.id)) : [];
   const noticeHtml = grantNoticeHtml(draft);
   panel.innerHTML = `
     <h2 class="question-stage" id="preview-title" tabindex="-1">Draft preview</h2>
-    ${localBuilderLink("question-title", "Back to the question")}
-    ${affected.length ? `<div class="impact"><h3>Clauses affected by this decision</h3>${affected.map(clause).join("")}</div>` : ""}
+    ${localBuilderLink("builder-heading", "Back to the questions")}
+    ${affected.length ? `<div class="impact"><h3>Clauses affected by decision ${DECISIONS.indexOf(current) + 1}</h3>${affected.map(clause).join("")}</div>` : ""}
     <a class="linkbtn" href="${pageHref("contract.html")}">Open Contract text →</a>
-    <details class="preview-disclosure" id="risk-preview" ${risksOpen ? "open" : ""}><summary>Compatibility by market</summary>${scorecard(ch)}</details>
+    <details class="preview-disclosure" id="risk-preview" ${risksOpen ? "open" : ""}><summary>Risks by market</summary>${scorecard(ch)}</details>
     <details class="preview-disclosure" id="full-preview" ${fullOpen ? "open" : ""}><summary>Full plan and Grant Notice</summary>
       <h2 id="plan-doc">Part 1: The Plan</h2>
       <p class="small muted">${unresolved.length ? `${unresolved.length} applicable decisions still use defaults.` : "All applicable decisions have answers."}</p>
@@ -456,10 +465,10 @@ function syncBuilderLinks() {
   document.querySelectorAll("a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
   document.querySelectorAll("[data-builder-scroll]").forEach(a => a.href = linkWith(location.pathname, { go: a.dataset.builderScroll }));
 }
-function update() { writeHash(); { const co = new URLSearchParams(location.hash.slice(1)).get("co"); $("#logo").textContent = (co ? co + " · " : "") + "ESOP tool"; } renderLeft(); renderRight(); syncBuilderLinks(); }
+function update() { writeHash(); { const co = new URLSearchParams(location.hash.slice(1)).get("co"); $("#logo").textContent = (co ? co + " · " : "") + "ESOP tool"; } renderLeft(); renderRight(); renderScores(); syncBuilderLinks(); }
 readHash(); update();
 const builderTarget = getParam("go", "");
-if (["preview-title", "question-title"].includes(builderTarget)) focusBuilderHeading(builderTarget);
+if (["preview-title", "builder-heading"].includes(builderTarget) || /^title-/.test(builderTarget)) focusBuilderHeading(builderTarget);
 </script>
 </body>
 </html>

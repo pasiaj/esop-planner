@@ -5,21 +5,21 @@ function builderDecisions(choices) {
   return DECISIONS.filter(decision => !decision.skip(draft));
 }
 
-function currentDecision(choices, activeId, questions = builderDecisions(choices)) {
-  return questions.find(decision => decision.id === activeId) ||
-    questions.find(decision => choices[decision.id] === undefined);
-}
-
-function builderFlow(choices, activeId, reviewing = false) {
+/* Every applicable decision, in question order, grouped by step (the Builder lists them all on one page),
+   with the ones the user has actually answered. A default that was never chosen is not an answer. */
+function builderSections(choices) {
   const questions = builderDecisions(choices);
-  const current = reviewing ? undefined : currentDecision(choices, activeId, questions);
-  const index = current ? questions.indexOf(current) : questions.length;
   const answered = questions.filter(decision => choices[decision.id] !== undefined);
-  const previous = questions[index - 1];
-  const next = questions[index + 1];
-  const continueLabel = !current ? undefined : choices[current.id] === undefined
-    ? "Use the default and continue" : "Next decision";
-  return { questions, current, previous, next, answered, continueLabel };
+  const sections = [];
+  for (const decision of questions) {
+    let section = sections[sections.length - 1];
+    if (!section || section.step !== decision.step) {
+      section = { step: decision.step, title: FLOW[decision.step], decisions: [] };
+      sections.push(section);
+    }
+    section.decisions.push(decision);
+  }
+  return { questions, answered, sections };
 }
 
 /* Drop choices invalidated by an edit and keep compatible later answers. */
