@@ -24,6 +24,13 @@ function grantNotices(ch) {
   return groups;
 }
 
+/* The body of a clause. A country schedule is a list of rules separated by line breaks: give each its own paragraph,
+   with the lettered rules indented, so the schedule reads airily. Other clauses stay as one paragraph. */
+function clauseBody(id, html) {
+  if (id !== "fi" && id !== "cn") return `<p>${html}</p>`;
+  return html.split("<br>").map(part => `<p class="cs${/^\([a-z]\)\s/.test(part) ? " item" : ""}">${part}</p>`).join("");
+}
+
 /* Whether the answers behind a clause are all standard, or at least one differs from the standard answer. */
 function clauseStatus(ch, id) {
   for (const d of DECISIONS) {
@@ -42,7 +49,7 @@ function init() {
   const draft = document.getElementById("contract");
   draft.innerHTML =
     `<section id="plan-rules"><h1>Equity plan rules</h1>` +
-    rows.map(c => `<section class="ctc ${c.status}" id="c-${c.id}" title="${c.status === "modified" ? "Differs from the standard terms" : "Standard terms"}"><h3>${esc(c.title)}</h3><p>${c.html}</p></section>`).join("") +
+    rows.map(c => `<section class="ctc ${c.status}" id="c-${c.id}" title="${c.status === "modified" ? "Differs from the standard terms" : "Standard terms"}"><h3>${esc(c.title)}</h3>${clauseBody(c.id, c.html)}</section>`).join("") +
     `</section>` +
     notices.map((n, i) => `<hr class="ct-divider${i ? " minor" : ""}"><section id="grant-notice${i ? "-" + (i + 1) : ""}"><h2 class="part2">Grant Notice: ${esc(n.label)}</h2>` +
       `${n.html}</section>`).join("");
