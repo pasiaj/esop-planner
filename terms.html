@@ -5,18 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ESOP tool: terms table</title>
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="terms.css">
 </head>
-<body>
+<body class="terms-page">
 <div id="head"></div>
 <div class="tbar">
   <div class="tbar-in">
-    <h1 class="tbt">Terms table</h1>
+    <h1 class="tbt" tabindex="-1">Terms table</h1>
     <div id="view" class="tview"></div>
     <div id="score" class="tscores"></div>
   </div>
 </div>
 <div class="wrap wide">
-  <div id="presets"></div>
+  <section class="terms-presets" aria-labelledby="presets-title">
+    <h2 id="presets-title">Plan presets</h2>
+    <p class="muted small">Apply a preset to fill the table, or return to your saved answers.</p>
+    <div id="presets"></div>
+  </section>
   <div id="main"></div>
 </div>
 <script src="engine.js"></script>
