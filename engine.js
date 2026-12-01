@@ -895,8 +895,12 @@ function vestPhrase(ch) {
    a bookmark, the start page) would otherwise show the standard answers, so the plan is also kept in this browser's
    localStorage and restored when the address has no answers. Nothing leaves the browser. */
 const PLAN_KEY = "esop-planner-plan";
-const SLIDER_KEYS = [...new Set(DECISIONS.flatMap(d => Object.values(d.opts || {}).map(o => o.slider && o.slider.key).filter(Boolean)))];
-const PLAN_KEYS = DECISIONS.map(d => d.id).concat(["v"], NAME_KEYS, ["rp", "np"], SLIDER_KEYS);
+/* The parameters that make up a plan. Computed when it is needed, not once at load: gaps.js adds more decisions
+   to DECISIONS after this file has run, and their answers must be saved too. */
+function planKeys() {
+  const sliders = DECISIONS.flatMap(d => Object.values(d.opts || {}).map(o => o.slider && o.slider.key).filter(Boolean));
+  return [...new Set(DECISIONS.map(d => d.id).concat(["v"], NAME_KEYS, ["rp", "np"], sliders))];
+}
 const hasAnswers = p => DECISIONS.some(d => p.get(d.id));
 const isExampleDraft = () => new URLSearchParams(location.search).get("example") === "1";
 function savePlan() {
@@ -904,7 +908,7 @@ function savePlan() {
   try {
     const p = new URLSearchParams(location.hash.slice(1)), keep = new URLSearchParams();
     if (!hasAnswers(p)) return;                       // never overwrite a saved plan with an empty page
-    for (const k of PLAN_KEYS) if (p.get(k)) keep.set(k, p.get(k));
+    for (const k of planKeys()) if (p.get(k)) keep.set(k, p.get(k));
     localStorage.setItem(PLAN_KEY, keep.toString());
   } catch (e) { /* storage unavailable or blocked: the URL still carries the plan */ }
 }
