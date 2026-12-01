@@ -66,3 +66,14 @@ test("a clause is modified when a chosen answer differs from the standard, and o
   assert.equal(statusOf({ vlen: "y3" }, "vest"), "modified");
   assert.equal(statusOf({ vlen: "y3" }, "law"), "standard");
 });
+
+test("the key terms box comes after the signature, and no acceptance wording refers to it", () => {
+  for (const accept of ["esign", "click", "wetink"]) {
+    const context = load();
+    context.answers = { instrument: "options", accept };
+    const html = vm.runInContext("grantNoticeHtml(withDefaults(answers))", context);
+    assert.ok(html.indexOf('class="gn-sg"') < html.indexOf('class="gn-kt"'), accept + ": signature block before the key terms box");
+    const acceptance = html.match(/<p class="gn-ac">.*?<\/p>/s)[0];
+    assert.doesNotMatch(acceptance, /key terms/i, accept + ": the signature wording does not mention the key terms");
+  }
+});
