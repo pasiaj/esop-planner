@@ -143,6 +143,14 @@ function faq(ch) {
   ];
 }
 
+/* The Definitions clause is a list of lines of the form: "Term" means ... Split it into pairs so it can be shown compactly. */
+function definitionItems(html) {
+  return html.split("<br>").map(line => line.trim()).filter(Boolean).map(line => {
+    const m = line.match(/^(?:<b>)?"([^"]+)"(?:<\/b>)?\s+(means[\s\S]*)$/);
+    return m ? { term: m[1], text: m[2] } : { term: "", text: line };
+  });
+}
+
 const sectionLink = (id, label, cls = "") =>
   `<a class="${cls}" href="${linkWith("explainer.html", { go: id })}" data-explainer-section="${id}">${esc(label)}</a>`;
 
@@ -178,6 +186,15 @@ function render() {
     </section>`;
 
   const sections = clauses.map(c => {
+    if (c.id === "def") {
+      const items = definitionItems(c.html);
+      return `<section class="section" id="c-${c.id}">
+        <div class="kicker">Clause ${c.num}</div><h2>${esc(c.name)}</h2>
+        <p class="muted explainer-def-why">${esc(CLAUSE_WHY.def[0])}</p>
+        <details class="explainer-defs-box"><summary>Show the ${items.length} definitions</summary>
+          <dl class="explainer-defs">${items.map(i => `<div>${i.term ? `<dt>${esc(i.term)}</dt>` : ""}<dd>${i.text}</dd></div>`).join("")}</dl></details>
+      </section>`;
+    }
     const b = boxesFor(c.id, ch), why = CLAUSE_WHY[c.id] || ["This clause is part of the contract you built."];
     return `<section class="section" id="c-${c.id}">
       <div class="kicker">Clause ${c.num}</div><h2>${esc(c.name)}</h2>
@@ -224,11 +241,12 @@ function render() {
 
   const clauseGuide = `<section class="section explainer-reference" id="clauses"><h2>Read the plan clause by clause</h2>
     <p class="muted">Review the wording, the reason for each clause and how the draft affects both sides.</p></section>`;
-  document.getElementById("main").innerHTML = hero + grantSection + example + clauseGuide + sections;
+  document.getElementById("main").innerHTML = hero + example + clauseGuide + sections + grantSection;
   document.getElementById("nav").innerHTML = [
-    ["top", "Your award"], ["faq", "Cash, tax and dismissal"], ["grant-notice", "What you sign"], ["example", "Vesting example"]
+    ["top", "Your award"], ["faq", "Cash, tax and dismissal"], ["example", "Vesting example"]
   ].map(([id, label]) => sectionLink(id, label, "nav")).join("") +
-    `<details class="explainer-clause-links"><summary>Clauses</summary>${clauses.map(c => sectionLink("c-" + c.id, c.num + ". " + c.name, "nav")).join("")}</details>`;
+    `<details class="explainer-clause-links"><summary>Clauses</summary>${clauses.map(c => sectionLink("c-" + c.id, c.num + ". " + c.name, "nav")).join("")}</details>` +
+    sectionLink("grant-notice", "What you sign", "nav");
   // Keep the plan in the fragment while jumping within the current page.
   document.querySelectorAll("[data-explainer-section]").forEach(a => a.onclick = e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
