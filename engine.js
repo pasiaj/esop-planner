@@ -889,3 +889,35 @@ function vestPhrase(ch) {
     ? `Nothing vests in the first year; after 12 months ${p(first.f)}% vests, and the rest vests ${per} until month ${s.months}`
     : `Your award vests ${per} over ${s.L} years, starting from the first period`;
 }
+
+/* ---------- remembering the plan ----------
+   The answers live in the URL so a link carries a whole plan. A page opened without them (the menu on a fresh tab,
+   a bookmark, the start page) would otherwise show the standard answers, so the plan is also kept in this browser's
+   localStorage and restored when the address has no answers. Nothing leaves the browser. */
+const PLAN_KEY = "esop-planner-plan";
+const SLIDER_KEYS = [...new Set(DECISIONS.flatMap(d => Object.values(d.opts || {}).map(o => o.slider && o.slider.key).filter(Boolean)))];
+const PLAN_KEYS = DECISIONS.map(d => d.id).concat(["v"], NAME_KEYS, ["rp", "np"], SLIDER_KEYS);
+const hasAnswers = p => DECISIONS.some(d => p.get(d.id));
+function savePlan() {
+  try {
+    const p = new URLSearchParams(location.hash.slice(1)), keep = new URLSearchParams();
+    if (!hasAnswers(p)) return;                       // never overwrite a saved plan with an empty page
+    for (const k of PLAN_KEYS) if (p.get(k)) keep.set(k, p.get(k));
+    localStorage.setItem(PLAN_KEY, keep.toString());
+  } catch (e) { /* storage unavailable or blocked: the URL still carries the plan */ }
+}
+function savedPlan() { try { return localStorage.getItem(PLAN_KEY) || ""; } catch (e) { return ""; } }
+function forgetPlan() { try { localStorage.removeItem(PLAN_KEY); } catch (e) { /* ignore */ } }
+function restorePlan() {
+  const cur = new URLSearchParams(location.hash.slice(1)), saved = savedPlan();
+  if (hasAnswers(cur) || !saved) return;              // a link with answers always wins
+  for (const [k, v] of new URLSearchParams(saved)) if (!cur.get(k)) cur.set(k, v);
+  history.replaceState(null, "", "#" + cur.toString());
+}
+/* Every page changes the answers through history.replaceState (the builder, the terms table, names, sliders),
+   so saving there covers them all without touching each page. */
+if (typeof history !== "undefined" && history.replaceState) {
+  const replace = history.replaceState.bind(history);
+  history.replaceState = function () { replace.apply(history, arguments); savePlan(); };
+}
+restorePlan();
