@@ -5,13 +5,51 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ESOP tool: contract</title>
 <link rel="stylesheet" href="site.css">
+<style>
+.ct-bar { max-width:860px; margin-inline:auto; }
+.ct-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; width:100%; }
+.ct-actions label { font-size:.875rem; font-weight:650; }
+.ct-actions select { max-width:100%; padding:6px; font:inherit; }
+.ct-jump { margin-left:auto; }
+.ct-default { display:inline-block; margin:0 0 6px; font-size:.78rem; color:var(--muted); }
+.contract [id] { scroll-margin-top:155px; }
+@media (max-width:620px) { .contract { padding:18px; } .ct-jump { margin-left:0; } }
+@media print {
+  .ct-default { display:none; }
+  body[data-print-document="plan"] #grant-notice,
+  body[data-print-document="notice"] #plan-rules { display:none; }
+  body[data-print-document="notice"] .contract h2.part2 { border:0; padding:0; margin:0 0 4px; }
+}
+</style>
 </head>
 <body>
 <div id="head"></div>
-<div class="wrap">
-  <div class="card ct-bar"><span class="muted small" id="ctnote"></span><span class="grow"></span><label for="notice-market">Grant Notice for</label> <select id="notice-market"></select><button class="btn" id="ctcopy" type="button">Copy text</button><button class="btn" id="ctdl" type="button">Download .md</button><button class="btn" id="ctprint" type="button">Print</button></div>
-  <article class="contract" id="contract"></article>
-</div>
+<main class="wrap">
+  <div class="card ct-bar" aria-label="Draft controls">
+    <span class="muted small" id="ctnote"></span>
+    <div class="ct-actions">
+      <label for="notice-market">Grant Notice for</label>
+      <select id="notice-market"></select>
+      <span class="ct-jump">
+        <button class="linkbtn" type="button" data-contract-jump="plan-rules">Plan rules</button>
+        · <button class="linkbtn" type="button" data-contract-jump="grant-notice">Grant Notice</button>
+      </span>
+    </div>
+    <div class="ct-actions">
+      <label for="ctscope">Export</label>
+      <select id="ctscope">
+        <option value="both">Plan and Grant Notice</option>
+        <option value="plan">Plan only</option>
+        <option value="notice">Grant Notice only</option>
+      </select>
+      <button class="btn" id="ctcopy" type="button">Copy text</button>
+      <button class="btn" id="ctdl" type="button">Download .md</button>
+      <button class="btn" id="ctprint" type="button">Print</button>
+      <span class="small muted" id="ctstatus" role="status"></span>
+    </div>
+  </div>
+  <article class="contract" id="contract" aria-label="Draft contract"></article>
+</main>
 <script src="engine.js"></script>
 <script src="gaps.js"></script>
 <script src="grant.js"></script>
