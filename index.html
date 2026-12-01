@@ -31,6 +31,7 @@
 
   .builder-heading { margin:0; font-size:clamp(1.6rem,3vw,2.1rem); line-height:1.15; letter-spacing:-.04em; }
   .builder-progress { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; margin:9px 0 0; font-size:13px; color:var(--muted); }
+  .builder-progress-actions { display:flex; align-items:center; gap:12px; }
   .builder-progress strong { color:var(--accent); }
   .question-stage { margin:25px 0 6px; font-size:13px; color:var(--accent); font-weight:750; }
   .question-title { scroll-margin-top:110px; }
@@ -304,7 +305,7 @@ function renderLeft() {
     return `<div class="question-stage">${esc(stage)}</div>
       <div class="q" id="q-${cur.id}">
         <h2 class="question-title" id="question-title" tabindex="-1">${esc(title)}</h2>
-        <p class="small muted">${selected === undefined ? "Choose an option to confirm this decision. The draft uses the default until you choose." : "Your choice is saved in this link."}</p>
+        <p class="small muted">${selected === undefined ? "Choose an option to confirm this decision. The draft uses the default until you choose." : "Your choice is included in this link."}</p>
         <div class="cards side" role="radiogroup" aria-labelledby="question-title">${options(main)}</div>
         ${other.length ? `<details class="others" ${other.includes(selected) ? "open" : ""}><summary>${esc(cur.otherLabel)}</summary><div class="cards">${options(other)}</div></details>` : ""}
         <div class="question-actions">${previous ? `<button class="btn" type="button" data-edit="${previous.id}">Previous</button>` : "<span></span>"}
@@ -315,7 +316,7 @@ function renderLeft() {
     <div class="question-actions"><a href="contract.html" data-page>Review the full draft →</a></div>`;
   $("#left").innerHTML = `
     <h1 class="builder-heading" tabindex="-1">Builder</h1>
-    <div class="builder-progress"><strong>${answered.length} of ${questions.length} decisions answered</strong><a href="terms.html" data-page>See all terms</a></div>
+    <div class="builder-progress"><strong>${answered.length} of ${questions.length} decisions answered</strong><div class="builder-progress-actions"><a href="terms.html" data-page>See all terms</a>${answered.length ? `<button class="linkbtn" id="startover" type="button">Start over</button>` : ""}</div></div>
     ${namesPanel(namesOpen)}
     ${question}
     ${answered.length ? `<details class="answer-history" ${historyOpen ? "open" : ""}><summary>Review your answers (${answered.length})</summary><ul>${answered.map(d => `<li><button type="button" class="answer-edit" data-edit="${d.id}">${esc(val(d.title, draft))}<strong>${esc(d.opts[ch[d.id]].label)}</strong></button></li>`).join("")}</ul></details>` : ""}
@@ -331,7 +332,7 @@ function renderLeft() {
   document.querySelectorAll("#left input[data-slider]").forEach(sl => {
     sl.oninput = () => {
       const p = new URLSearchParams(location.hash.slice(1)); p.set(sl.dataset.slider, sl.value); history.replaceState(null, "", "#" + p.toString());
-      sl.nextElementSibling.textContent = sl.value + sl.dataset.unit; renderRight();
+      sl.nextElementSibling.textContent = sl.value + sl.dataset.unit; renderRight(); syncBuilderLinks();
     };
     sl.onchange = () => {
       activeDecisionId = sl.dataset.dec;
@@ -342,8 +343,19 @@ function renderLeft() {
   });
   document.querySelectorAll("#left input[data-name]").forEach(inp => inp.oninput = () => {
     const p = new URLSearchParams(location.hash.slice(1)); inp.value.trim() ? p.set(inp.dataset.name, inp.value) : p.delete(inp.dataset.name);
-    history.replaceState(null, "", "#" + p.toString()); renderRight(); document.querySelectorAll("a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
+    history.replaceState(null, "", "#" + p.toString()); renderRight(); syncBuilderLinks();
   });
+  const startOver = $("#startover");
+  if (startOver) startOver.onclick = () => {
+    if (!confirm("Clear the saved plan in this browser and start a new one?")) return;
+    forgetPlan();
+    state.choice = {};
+    state.view = "hk";
+    activeDecisionId = null;
+    history.replaceState(null, "", location.pathname + location.search);
+    update();
+    $("#question-title").focus();
+  };
   const sb = $("#std"); if (sb) sb.onclick = () => { fillStandard(); activeDecisionId = null; update(); $(".builder-heading")?.focus(); };
   const rb = $("#rec"); if (rb) rb.onclick = () => { fillRecommended(); activeDecisionId = null; update(); $(".builder-heading")?.focus(); };
   document.querySelectorAll("#left a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
@@ -425,7 +437,7 @@ function renderRight() {
   document.querySelectorAll("#right [data-jump]").forEach(b => b.onclick = () => jumpTo(panel, document.getElementById(b.dataset.jump)));
   document.querySelectorAll("#right .declink").forEach(b => b.onclick = () => showDecision(b.dataset.q));
   const order = Object.keys(JUR);
-  const pick = (j, focus) => { state.view = j; writeHash(); const k = panel.scrollTop; renderRight(); panel.scrollTop = k; if (focus) { const t = document.getElementById("tab-" + j); if (t) t.focus(); } };
+  const pick = (j, focus) => { state.view = j; writeHash(); syncBuilderLinks(); const k = panel.scrollTop; renderRight(); panel.scrollTop = k; if (focus) { const t = document.getElementById("tab-" + j); if (t) t.focus(); } };
   document.querySelectorAll("#right .tab").forEach(b => {
     b.onclick = () => pick(b.dataset.j, false);
     b.onkeydown = e => {
@@ -447,7 +459,10 @@ function toText(rows) {
   return `# Equity plan rules (generated by the ESOP builder)\n\nDRAFT: not legal advice. These rules are written once and reused; each employee receives a separate short Grant Notice.\n\nChoices:\n${picks.join("\n") || "- none yet"}\n\n` + rows.map(c => `## ${c.title}\n\n${strip(c.html.replace(/<b>/g, "**").replace(/<\/b>/g, "**"))}\n`).join("\n");
 }
 
-function update(opts) { writeHash(); { const co = new URLSearchParams(location.hash.slice(1)).get("co"); $("#logo").textContent = (co ? co + " · " : "") + "ESOP tool"; } renderLeft(); renderRight(opts); document.querySelectorAll("a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash); }
+function syncBuilderLinks() {
+  document.querySelectorAll("a[data-page]").forEach(a => a.href = a.getAttribute("href").split("#")[0] + location.hash);
+}
+function update(opts) { writeHash(); { const co = new URLSearchParams(location.hash.slice(1)).get("co"); $("#logo").textContent = (co ? co + " · " : "") + "ESOP tool"; } renderLeft(); renderRight(opts); syncBuilderLinks(); }
 readHash(); update();
 </script>
 </body>

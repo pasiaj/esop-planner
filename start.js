@@ -6,7 +6,8 @@ const updatePlanLinks = () => {
   for (const link of document.querySelectorAll("[data-plan-link]")) {
     link.href = link.getAttribute("href").split("#")[0] + fragment;
   }
-  const hasPlan = ["options", "units", "purchase", "restricted"].includes(params.get("instrument"));
+  let saved = ""; try { saved = localStorage.getItem("esop-planner-plan") || ""; } catch (e) { /* ignore */ }
+  const hasPlan = ["options", "units", "purchase", "restricted"].includes(params.get("instrument")) || /(^|&)instrument=/.test(saved);
   document.querySelector("[data-builder-label]").textContent = hasPlan ? "Continue in the Builder" : "Start with the Builder";
 };
 

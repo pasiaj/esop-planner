@@ -15,7 +15,7 @@ const pageHref = file => file + (location.hash || "");
 function siteHeader(active, sub) {
   return `<header class="site"><div class="site-in">
     <span class="logo">${nameParam("co") ? esc(nameParam("co")) + " · " : ""}ESOP tool</span>
-    <nav class="sitenav" aria-label="Pages">${PAGES.map(([f, n]) => `<a href="${pageHref(f)}" ${f === active ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>
+    <nav class="sitenav" aria-label="Pages">${PAGES.map(([f, n]) => `<a href="${pageHref(f)}" data-page="${f}" ${f === active ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>
     <span class="draft">DRAFT: not legal advice</span></div>
     ${sub ? `<div class="subbar">${sub}</div>` : ""}</header>`;
 }
@@ -23,7 +23,14 @@ function siteHeader(active, sub) {
 /* URL parameters beyond the builder's own (viewpoint, numbers, etc.) */
 const hashParams = () => new URLSearchParams(location.hash.slice(1));
 const getParam = (k, d) => { const v = hashParams().get(k); return v === null ? d : v; };
-function setParam(k, v) { const p = hashParams(); p.set(k, v); history.replaceState(null, "", "#" + p.toString()); }
+function syncPageLinks() {
+  for (const link of document.querySelectorAll(".sitenav [data-page]")) link.href = pageHref(link.dataset.page);
+}
+function setParam(k, v) {
+  const p = hashParams(); p.set(k, v);
+  history.replaceState(null, "", "#" + p.toString());
+  syncPageLinks();
+}
 
 /* A link to another page that keeps the builder's answers and adds parameters (for example go=c-vest). */
 function linkWith(file, extra) { const p = hashParams(); for (const k in extra) p.set(k, extra[k]); return file + "#" + p.toString(); }
